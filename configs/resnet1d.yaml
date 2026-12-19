@@ -1,0 +1,23 @@
+# Phase 2: xresnet1d trained from scratch on 12 x 1000 (100 Hz, 10 s) signals
+seed: 42
+data_config: configs/data.yaml
+model:
+  widths: [64, 128, 192, 256]
+  blocks: [2, 2, 2, 2]
+  ks: 5
+  stem: [32, 32, 64]
+  head_hidden: 128
+  dropout: [0.25, 0.5]
+train:
+  early_stopping_fold: 8     # folds 1-7 train, fold 8 early stopping; fold 9 untouched
+  batch_size: 64
+  max_epochs: 40
+  lr: 0.001
+  weight_decay: 0.01
+  patience: 8                # epochs without dev macro-AUROC improvement
+  num_workers: 0             # memmap reads are fast; workers would duplicate page cache
+  log_every: 20
+augmentation: none           # deliberately none: noise/wander augmentation would confound RQ4
+checkpoint_dir: data/checkpoints
+bootstrap:
+  n_boot: 1000

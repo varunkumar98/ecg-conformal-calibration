@@ -1,10 +1,11 @@
 .venv/
 __pycache__/
 *.pyc
-data/
+/data/
 results/runs/
 results/**/*.npy
 mlruns/
 .DS_Store
 .ipynb_checkpoints/
 results/predictions/
+results/dashboard/

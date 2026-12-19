@@ -15,7 +15,7 @@
 |---|---|---|
 | 0 | Environment, download, preprocessing, EDA | done |
 | 1 | LightGBM baseline | done |
-| 2 | 1D ResNet | – |
+| 2 | 1D ResNet | done (seed 42; see notes) |
 | 3 | HuBERT-ECG embeddings + linear probe | – |
 | 4 | Calibration | – |
 | 5 | Conformal + subgroups | – |
@@ -107,6 +107,48 @@ Test fold 10 (n = 2,158), 95% patient-bootstrap CI:
 
 Macro Brier 0.088 [0.083, 0.093]. Leakage guard: with shuffled training labels, test AUROC is at chance (`tests/test_leakage.py`).
 
+## Phase 2: 1D xResNet from scratch
+
+`src/ecgcp/models/xresnet1d.py`: 1D ResNet with the ResNet-D tricks (3-conv stem, AvgPool shortcut, zero-initialised residual BN, concat-pool head). Blocks [2,2,2,2], widths [64,128,192,256], kernel 5, 2.45M parameters. Input is the full 12 × 1000 signal, standardized per lead with train-fold statistics. AdamW + one-cycle LR (1e-3), BCE, batch 64, early stopping on fold-8 macro AUROC (patience 8). **No data augmentation**, so noise and baseline-wander robustness (RQ4) isn't trained in.
+
+```bash
+uv run python scripts/20_train_resnet.py --benchmark   # ~25 s/epoch on M2 MPS, 550 MB RAM + 320 MB MPS
+uv run python scripts/20_train_resnet.py               # ~8 min (early-stopped at epoch 23, best epoch 15)
+```
+
+Test fold 10 (n = 2,158), 95% patient-bootstrap CI:
+
+| Class | AUROC | AUPRC | Δ AUROC vs LightGBM |
+|---|---|---|---|
+| NORM | 0.937 [0.928, 0.947] | 0.914 [0.897, 0.929] | 0.000 |
+| MI | 0.908 [0.893, 0.922] | 0.798 [0.763, 0.827] | −0.012 |
+| STTC | 0.927 [0.914, 0.940] | 0.817 [0.784, 0.848] | −0.007 |
+| CD | 0.902 [0.882, 0.920] | 0.817 [0.785, 0.849] | **+0.010** |
+| HYP | 0.885 [0.860, 0.906] | 0.624 [0.567, 0.674] | −0.018 |
+| **Macro** | **0.912 [0.904, 0.920]** | **0.794 [0.776, 0.811]** | −0.005 |
+
+Macro Brier 0.092 [0.087, 0.097]. The model overfits after epoch 15 (train BCE 0.21 → 0.07 while dev BCE rises), so this single-seed, unaugmented run is likely below the architecture's potential. Published xresnet1d results on PTB-XL superclasses are about 0.92–0.93 with random-crop training.
+
+## Real-time training monitor
+
+`app/dashboard/` is a dependency-free web monitor for training runs:
+- the run's status and progress;
+- live KPIs: epoch, dev macro AUROC, dev and train loss, throughput, RAM/MPS memory;
+- animated loss and per-class AUROC curves;
+- per-class bars;
+- the held-out test leaderboard with bootstrap CIs;
+- a run history you can click to view any past run.
+
+```bash
+uv run python app/dashboard/server.py            # open http://127.0.0.1:8765
+uv run python scripts/20_train_resnet.py --seed 43   # in another terminal: streams live
+uv run python app/dashboard/server.py --export results/dashboard   # static snapshot (index.html + state.json)
+```
+
+Updates are pushed with Server-Sent Events whenever a run's log files change, so there is no fixed polling interval. The monitor only reads what experiments already write (`results/runs/live/<run_id>/{status.json,events.jsonl}` via `ecgcp.utils.live.LiveLogger`, and `results/tables/phase*_metrics.csv`), so training never depends on it. Extra seeds (`--seed N`) write `*_seedN` outputs and `results/tables/seeds/`, so they never overwrite the primary run.
+
+> **macOS note:** LightGBM (Homebrew `libomp`) and PyTorch each load their own OpenMP runtime and **segfault in the same process**. Keep them in separate scripts. The leakage test runs LightGBM in a subprocess for this reason.
+
 ## Repository layout
 
 ```
@@ -116,7 +158,7 @@ scripts/      one entry point per experiment (numbered by phase)
 tests/        pytest
 results/      tables/ and figures/ (tracked); runs/ (raw logs, git-ignored)
 notebooks/    EDA only
-app/          Gradio demo (Phase 8)
+app/          dashboard/ (live UI); Gradio demo (Phase 8)
 data/         raw + processed data (git-ignored)
 ```
 
@@ -128,4 +170,5 @@ Runs are logged to `results/runs/runs.csv` (config, seed, metrics) and one JSON 
 |---|---|
 | `results/tables/eda_*.csv`, `results/figures/eda_*` | `uv run python scripts/02_eda.py` |
 | `results/tables/interval_validation.csv` | `uv run python scripts/10_validate_intervals.py` |
+| `results/tables/phase2_resnet1d_metrics.csv`, `results/predictions/resnet1d_*.csv` | `uv run python scripts/20_train_resnet.py` |
 | `results/tables/phase1_lgbm_metrics.csv`, `phase1_lgbm_importance.csv`, `results/figures/phase1_lgbm_importance.*` | `uv run python scripts/11_extract_features.py && uv run python scripts/12_train_lgbm.py` |

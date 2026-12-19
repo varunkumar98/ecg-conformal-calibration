@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG training monitor</title>
+<meta name="description" content="A dark real-time training monitor for 12-lead ECG diagnosis models on the PTB-XL dataset. It shows live loss and per-diagnosis AUROC curves, run progress, throughput and memory, a held-out test leaderboard with confidence intervals and a run history. Similar to TensorBoard or an MLOps experiment dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <h1>ECG training monitor</h1>
+    <span class="meta">PTB-XL v1.0.3 · 12-lead · 100 Hz · 5 diagnostic superclasses</span>
+  </div>
+  <div class="controls">
+    <label class="sel"><span>Run</span><select id="runsel" aria-label="Select run"></select></label>
+    <div id="pill" class="pill"><i></i><span id="pilltext">Connecting</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="runline">
+    <div class="runid"><span id="runid">–</span><span id="badge" class="badge">–</span></div>
+    <div class="runmeta" id="runmeta"></div>
+  </section>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="progmeta"><span id="progleft"></span><span id="progright"></span></div>
+
+  <section class="kpis">
+    <div class="kpi"><div class="k">Epoch</div><div class="v" id="k-epoch">–</div><div class="n" id="n-epoch"></div></div>
+    <div class="kpi"><div class="k">Dev macro AUROC</div><div class="v" id="k-auc">–</div><div class="n" id="n-auc"></div></div>
+    <div class="kpi"><div class="k">Dev loss (BCE)</div><div class="v" id="k-dev">–</div><div class="n" id="n-dev"></div></div>
+    <div class="kpi"><div class="k">Train loss (BCE)</div><div class="v" id="k-train">–</div><div class="n" id="n-train"></div></div>
+    <div class="kpi"><div class="k">Throughput</div><div class="v" id="k-tput">–</div><div class="n" id="n-tput"></div></div>
+    <div class="kpi"><div class="k">Memory</div><div class="v" id="k-mem">–</div><div class="n" id="n-mem"></div></div>
+  </section>
+
+  <section class="grid2">
+    <figure class="panel">
+      <figcaption><span>Loss</span><span class="cap">train per step (EMA) · epoch means · dev fold 8</span></figcaption>
+      <div class="chart" id="c-loss"></div>
+    </figure>
+    <figure class="panel">
+      <figcaption><span>Dev AUROC</span><span class="cap">per diagnostic class · fold 8</span></figcaption>
+      <div class="chart" id="c-auc"></div>
+    </figure>
+  </section>
+
+  <section class="grid-lower">
+    <div class="panel">
+      <div class="ph"><span>Per-class dev AUROC</span><span class="cap" id="pc-cap"></span></div>
+      <div id="perclass"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>Test leaderboard</span><span class="cap">fold 10 · n = 2,158 · 95% patient-bootstrap CI</span></div>
+      <div class="lbwrap">
+        <div class="scroll" id="lbtable"></div>
+        <div class="chart short" id="c-lb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="ph"><span>Runs</span><span class="cap" id="runs-cap"></span></div>
+    <div class="scroll"><table class="runs" id="runs"></table></div>
+  </section>
+
+  <footer class="foot"><span>Data: PTB-XL v1.0.3, PhysioNet, CC BY 4.0</span><span id="updated"></span></footer>
+</main>
+<div class="tooltip" id="tip" role="tooltip"></div>
+<script src="app.js"></script>
+</body>
+</html>
