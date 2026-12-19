@@ -1,0 +1,6 @@
+,n_pos,n_pos,n_pos,n_pos,n_pos,prevalence,prevalence,prevalence,prevalence,prevalence
+,NORM,MI,STTC,CD,HYP,NORM,MI,STTC,CD,HYP
+split,,,,,,,,,,
+train,7596,4379,4186,3907,2119,0.4446,0.2563,0.245,0.2287,0.124
+val,955,540,528,495,268,0.445,0.2516,0.246,0.2307,0.1249
+test,963,550,521,496,262,0.4462,0.2549,0.2414,0.2298,0.1214

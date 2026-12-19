@@ -1,0 +1,13 @@
+split,group_type,group,n,pos_NORM,pos_MI,pos_STTC,pos_CD,pos_HYP
+val,sex,female,1032,470,230,284,230,109
+val,sex,male,1114,485,310,244,265,159
+val,age_bin,<40,283,232,9,18,30,16
+val,age_bin,40-59,663,419,95,110,85,51
+val,age_bin,60-74,721,236,237,203,185,105
+val,age_bin,>=75,479,68,199,197,195,96
+test,sex,female,1048,447,253,292,230,127
+test,sex,male,1110,516,297,229,266,135
+test,age_bin,<40,284,236,7,20,37,10
+test,age_bin,40-59,639,388,113,98,104,43
+test,age_bin,60-74,706,267,198,193,156,112
+test,age_bin,>=75,529,72,232,210,199,97

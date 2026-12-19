@@ -1,0 +1,66 @@
+{
+  "split_sizes": {
+    "records_all": {
+      "train": 17418,
+      "val": 2183,
+      "test": 2198
+    },
+    "records_unlabeled": {
+      "train": 334,
+      "val": 37,
+      "test": 40
+    },
+    "records_used": {
+      "train": 17084,
+      "val": 2146,
+      "test": 2158
+    },
+    "patients_used": {
+      "train": 14823,
+      "val": 1917,
+      "test": 1877
+    }
+  },
+  "class_counts": {
+    "NORM": {
+      "train": 7596,
+      "val": 955,
+      "test": 963
+    },
+    "MI": {
+      "train": 4379,
+      "val": 540,
+      "test": 550
+    },
+    "STTC": {
+      "train": 4186,
+      "val": 528,
+      "test": 521
+    },
+    "CD": {
+      "train": 3907,
+      "val": 495,
+      "test": 496
+    },
+    "HYP": {
+      "train": 2119,
+      "val": 268,
+      "test": 262
+    }
+  },
+  "train_abs_amp_percentiles_mV": {
+    "p50": 1.84,
+    "p99": 5.23,
+    "p99.9": 10.27,
+    "max": 20.03
+  },
+  "age_recoded_from_300": 293,
+  "age_missing": 0,
+  "smallest_val_group_pos": {
+    "pos_NORM": 68,
+    "pos_MI": 9,
+    "pos_STTC": 18,
+    "pos_CD": 30,
+    "pos_HYP": 16
+  }
+}

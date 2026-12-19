@@ -1,0 +1,4 @@
+split,q_baseline_drift,q_static_noise,q_burst_noise,q_electrodes_problems,q_extra_beats,q_pacemaker
+train,0.0657,0.1509,0.029,0.0013,0.088,0.0006
+val,0.1053,0.1496,0.0219,0.0019,0.0871,0.0009
+test,0.107,0.1423,0.0176,0.0009,0.089,0.0009

@@ -1,0 +1,19 @@
+# Phase 0: PTB-XL data configuration
+seed: 42
+raw_dir: data/raw/ptb-xl/1.0.3
+processed_dir: data/processed
+sampling_rate: 100          # Hz; we only use records100/
+n_samples: 1000             # 10 s at 100 Hz
+dtype: float16              # on-disk signal dtype (raw mV, unnormalized)
+classes: [NORM, MI, STTC, CD, HYP]
+# Superclass mapping follows official example_physionet.py:
+# a code counts if scp_statements.diagnostic == 1, regardless of likelihood value.
+min_likelihood: 0.0
+splits:
+  train_folds: [1, 2, 3, 4, 5, 6, 7, 8]
+  val_folds: [9]            # model selection + temperature scaling + conformal calibration
+  test_folds: [10]
+drop_unlabeled: true        # drop records with no diagnostic superclass from all splits
+age_cap: 90                 # PTB-XL encodes age > 89 as 300 (HIPAA); recode to this value
+age_bins: [0, 40, 60, 75, 200]   # right-open: <40, 40-59, 60-74, >=75
+age_labels: ["<40", "40-59", "60-74", ">=75"]
