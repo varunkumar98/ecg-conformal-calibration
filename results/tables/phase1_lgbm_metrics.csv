@@ -1,0 +1,14 @@
+metric,model,estimate,ci_low,ci_high,n_boot
+auroc_NORM,lgbm,0.937,0.9271,0.9465,1000
+auprc_NORM,lgbm,0.9143,0.8983,0.9289,1000
+auroc_MI,lgbm,0.9197,0.9071,0.9314,1000
+auprc_MI,lgbm,0.82,0.7878,0.8466,1000
+auroc_STTC,lgbm,0.9349,0.923,0.9456,1000
+auprc_STTC,lgbm,0.8119,0.7737,0.8447,1000
+auroc_CD,lgbm,0.8916,0.8716,0.9101,1000
+auprc_CD,lgbm,0.8033,0.7702,0.8357,1000
+auroc_HYP,lgbm,0.9029,0.8828,0.9206,1000
+auprc_HYP,lgbm,0.6635,0.6103,0.7144,1000
+auroc_macro,lgbm,0.9172,0.9093,0.9242,1000
+auprc_macro,lgbm,0.8026,0.7868,0.8186,1000
+brier_macro,lgbm,0.0881,0.0834,0.0928,1000

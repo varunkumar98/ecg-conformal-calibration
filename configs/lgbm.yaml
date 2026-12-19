@@ -1,0 +1,29 @@
+# Phase 1: LightGBM one-vs-rest on handcrafted neurokit2 features
+seed: 42
+data_config: configs/data.yaml
+features_path: data/processed/features_nk.npy
+n_jobs: 4                   # feature extraction worker processes
+# Protocol: early stopping on an inner dev fold carved from the training folds,
+# then refit on all training folds with the selected number of rounds.
+# Fold 9 is never seen during training -> clean calibration/conformal set.
+early_stopping_fold: 8
+refit_on_all_train: true
+lgbm_params:
+  objective: binary
+  learning_rate: 0.03
+  num_leaves: 31
+  min_child_samples: 20
+  feature_fraction: 0.7
+  bagging_fraction: 0.8
+  bagging_freq: 1
+  lambda_l2: 1.0
+  num_threads: 4
+  deterministic: true
+  force_row_wise: true
+  verbose: -1
+max_rounds: 3000
+early_stopping_rounds: 100
+eval_metric: binary_logloss  # proper scoring rule; matters for the calibration study
+bootstrap:
+  n_boot: 1000
+  level: patient            # cluster bootstrap over patients

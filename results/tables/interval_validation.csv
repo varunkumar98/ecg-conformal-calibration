@@ -1,0 +1,4 @@
+,qrs_ms (Q-S),pr_ms (Pon-Q),qt_ms (Q-Toff)
+NORM only,100.0,150.0,380.0
+CLBBB/CRBBB,120.0,155.0,390.0
+1AVB,140.0,175.0,415.0

@@ -13,6 +13,8 @@ dependencies = [
   "pyyaml",
   "tqdm",
   "torch",
+  "lightgbm>=4.7.0",
+  "neurokit2>=0.3.0",
 ]
 
 [dependency-groups]
@@ -27,3 +29,4 @@ packages = ["src/ecgcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["ignore:rdsamp is deprecated:DeprecationWarning"]

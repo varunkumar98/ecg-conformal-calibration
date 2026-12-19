@@ -7,3 +7,4 @@ results/**/*.npy
 mlruns/
 .DS_Store
 .ipynb_checkpoints/
+results/predictions/
