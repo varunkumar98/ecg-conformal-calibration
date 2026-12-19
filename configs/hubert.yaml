@@ -1,0 +1,25 @@
+# Phase 3: frozen HuBERT-ECG (base) embeddings + linear probe
+seed: 42
+data_config: configs/data.yaml
+signals_path: data/processed/X100_f16.npy
+fs: 100
+backbone:
+  repo_id: Edoardo-Coppola/hubert-ecg-base
+  revision: 8ffa1ad3593366ca45f5351d75317d4ff8f14465   # pinned; CC BY-NC 4.0
+  cache_dir: data/hf_cache
+  device: mps
+  windows_s: [0, 5]        # two non-overlapping 5 s windows cover the 10 s record
+  batch_windows: 32        # ~1 GB RAM + ~1.4 GB MPS
+embeddings_path: data/processed/hubert_emb_f16.npy   # (N, windows, 13 layers, 768), time-mean-pooled
+probe:
+  # Protocol mirrors LightGBM: select on fold 8 with a probe fit on folds 1-7,
+  # then refit on folds 1-8. Scaler is fit on training rows only.
+  early_stopping_fold: 8
+  refit_on_all_train: true
+  layers: all              # 0 = CNN feature projection, 1-12 = transformer layers
+  window_agg: mean         # mean of the two window embeddings
+  C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0]
+  max_iter: 3000
+bootstrap:
+  n_boot: 1000
+  level: patient

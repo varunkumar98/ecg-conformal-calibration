@@ -1,0 +1,17 @@
+# Phase 6: test-time corruptions (RQ4). Applied to fold 10 only; every model, temperature and
+# conformal quantile stays as fit on clean data (folds 1-9), so this measures robustness to shift.
+seed: 42
+data_config: configs/data.yaml
+signals_path: data/processed/X100_f16.npy
+fs: 100
+out_dir: data/processed/corrupted          # (n_test, 12, 1000) float16 per setting
+noise_snr_db: [20, 10, 5, 0]
+wander_mv: [0.5, 1.0]
+zero_leads: [I, II, III, AVR, AVL, AVF, V1, V2, V3, V4, V5, V6]
+n_jobs: 4                                   # neurokit2 feature workers
+models: [lgbm, resnet1d, hubert, hubert_amp]
+alpha: 0.1
+conformal_methods: [marginal, label_cond]
+bootstrap:
+  n_boot: 1000
+  level: patient

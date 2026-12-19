@@ -1,0 +1,14 @@
+metric,model,estimate,ci_low,ci_high,n_boot
+auroc_NORM,hubert_amp,0.9246,0.9127,0.9352,1000
+auprc_NORM,hubert_amp,0.89,0.869,0.9097,1000
+auroc_MI,hubert_amp,0.8881,0.8722,0.9028,1000
+auprc_MI,hubert_amp,0.7551,0.7165,0.7883,1000
+auroc_STTC,hubert_amp,0.9164,0.9028,0.9288,1000
+auprc_STTC,hubert_amp,0.7872,0.7516,0.8206,1000
+auroc_CD,hubert_amp,0.8929,0.8738,0.9106,1000
+auprc_CD,hubert_amp,0.7938,0.756,0.8258,1000
+auroc_HYP,hubert_amp,0.8835,0.8611,0.9043,1000
+auprc_HYP,hubert_amp,0.5887,0.5279,0.6451,1000
+auroc_macro,hubert_amp,0.9011,0.8928,0.9086,1000
+auprc_macro,hubert_amp,0.763,0.7448,0.78,1000
+brier_macro,hubert_amp,0.0966,0.092,0.1014,1000

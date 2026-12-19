@@ -1,0 +1,4 @@
+features,dev_auroc_NORM,dev_auroc_MI,dev_auroc_STTC,dev_auroc_CD,dev_auroc_HYP,dev_auroc_macro
+embedding (layer 5),0.9415,0.9182,0.9303,0.9158,0.8309,0.9073
+embedding + 12 log amplitudes,0.9432,0.919,0.9304,0.9174,0.8918,0.9204
+12 log amplitudes only,0.7455,0.7441,0.6139,0.7485,0.8224,0.7349

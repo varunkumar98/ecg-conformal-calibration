@@ -5,9 +5,9 @@
 {
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const CC = { NORM: css("--c1"), MI: css("--c2"), STTC: css("--c3"), CD: css("--c4"), HYP: css("--c5") };
-  const MC = { lgbm: css("--c7"), resnet1d: css("--c6"), hubert: css("--c8") };
-  const ML = { lgbm: "LightGBM (features)", resnet1d: "xResNet1d (scratch)", hubert: "HuBERT-ECG (probe)" };
-  const ORDER = ["lgbm", "resnet1d", "hubert"];
+  const MC = { lgbm: css("--c7"), resnet1d: css("--c6"), hubert: css("--c8"), hubert_amp: css("--c4") };
+  const ML = { lgbm: "LightGBM (features)", resnet1d: "xResNet1d (scratch)", hubert: "HuBERT-ECG (probe)", hubert_amp: "HuBERT-ECG + amplitudes" };
+  const ORDER = ["lgbm", "resnet1d", "hubert", "hubert_amp"];
   const ACTIVE = new Set(["starting", "running", "evaluating"]);
   const NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);

@@ -1,0 +1,18 @@
+# Phase 5: split + Mondrian conformal prediction (RQ3)
+seed: 42
+data_config: configs/data.yaml
+models: [lgbm, resnet1d, hubert, hubert_amp]
+alpha: 0.1               # target coverage 90%
+cal_split: val           # fold 9 calibrates every quantile
+eval_split: test         # fold 10
+methods:                 # groups: Mondrian partition; label: also condition on the true label
+  marginal:     {groups: null,    label: false}   # one quantile per class
+  mondrian_sex: {groups: sex,     label: false}   # one quantile per (sex, class)
+  mondrian_age: {groups: age_bin, label: false}   # one quantile per (age bin, class)
+  label_cond:   {groups: null,    label: true}    # per (class, true label): 90% among positives too
+  label_age:    {groups: age_bin, label: true}    # per (age bin, class, true label)
+  joint:        {groups: null,    label: false}   # one quantile on the max score -> all 5 labels covered
+subgroups: [sex, age_bin]
+bootstrap:
+  n_boot: 1000
+  level: patient
