@@ -37,3 +37,19 @@ def test_dashboard_state_is_json_serialisable():
     json.dumps(s, default=float)
     assert {"runs", "run", "leaderboard", "classes"} <= set(s)
     assert isinstance(srv.signature(), tuple)
+
+
+def test_dashboard_results_payload_matches_tables():
+    """Analysis payload is strict JSON (no NaN, which browsers reject) and mirrors the result tables."""
+    import pandas as pd
+    spec = importlib.util.spec_from_file_location("res", REPO_ROOT / "app/dashboard/results.py")
+    res = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(res)
+    d = res.build()
+    json.dumps(d, allow_nan=False)
+    assert {"accuracy", "calibration", "reliability", "conformal", "robustness", "explain"} <= set(d)
+    t = pd.read_csv(REPO_ROOT / "results/tables/phase1_lgbm_metrics.csv", index_col="metric")
+    assert d["accuracy"]["lgbm"]["auroc_macro"][0] == round(float(t.loc["auroc_macro", "estimate"]), 4)
+    for m, states in d["reliability"].items():
+        for pts in states["raw"].values():
+            assert all(0 <= p[0] <= 1 and 0 <= p[1] <= 1 for p in pts)

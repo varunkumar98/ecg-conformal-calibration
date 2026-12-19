@@ -1,10 +1,10 @@
-"""Real-time training monitor.
+"""ECG model dashboard: results explorer + real-time training monitor.
 
 Serves a single-page UI. Updates are pushed with Server-Sent Events (/api/stream) as soon
 as any run log or results table changes on disk; /api/state is the same payload on demand.
 The state is assembled only from files the experiments already write:
   results/runs/live/<run_id>/{status.json,events.jsonl}   live and past runs
-  results/tables/phase*_metrics.csv                        held-out test results
+  results/tables/*.csv, results/predictions/*_test.csv     analysis views (/api/results)
 
 Usage:
   uv run python app/dashboard/server.py                 # http://127.0.0.1:8765
@@ -20,7 +20,12 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import sys
+
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import results as R  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -123,6 +128,18 @@ def signature() -> tuple:
     return tuple(sorted(sig))
 
 
+_RES = {"sig": None, "body": None}
+
+
+def results_body() -> bytes:
+    """Analysis payload, rebuilt only when a results table or saved prediction changes."""
+    sig = R.signature()
+    if sig != _RES["sig"]:
+        _RES["body"] = json.dumps(R.build(), default=float).encode()
+        _RES["sig"] = sig
+    return _RES["body"]
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(STATIC), **kw)
@@ -144,6 +161,15 @@ class Handler(SimpleHTTPRequestHandler):
         run = parse_qs(url.query).get("run", [None])[0]
         if url.path == "/api/state":
             return self._json(state(run))
+        if url.path == "/api/results":
+            body = results_body()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if url.path == "/api/stream":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -177,6 +203,7 @@ def export(outdir: Path):
     snap = state()
     snap["details"] = {r["run_id"]: run_detail(r["run_id"], snap["runs"]) for r in snap["runs"]}
     (outdir / "state.json").write_text(json.dumps(snap, default=float))
+    (outdir / "results.json").write_bytes(results_body())
     print(f"static snapshot written to {outdir}")
 
 

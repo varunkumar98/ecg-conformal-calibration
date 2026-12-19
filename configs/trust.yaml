@@ -1,0 +1,19 @@
+# Phase 7b: signal-quality-aware trust layer.
+seed: 42
+data_config: configs/data.yaml
+signals_path: data/processed/X100_f16.npy
+fs: 100
+out_dir: data/processed/quality
+quality_flags: [q_static_noise, q_burst_noise, q_baseline_drift, q_electrodes_problems]
+# noise-augmented calibration copies of fold 9 (Gaussian noise only; wander, lead-off and real
+# technician-flagged noise are never used to calibrate, so they test generalization)
+augment:
+  copies: 2
+  snr_db_range: [0, 30]       # per-record SNR ~ U(range)
+alpha: 0.1
+sqi_bins: 4                   # equal-mass bins of the quality score on the calibration pool
+guard:
+  flat_mv: 0.05               # any flat lead -> "re-record"
+  feature_quantiles: [0.001, 0.999]   # amplitude feature outside the training range -> "re-record"
+models: [lgbm, resnet1d, hubert, hubert_amp]
+n_boot: 1000

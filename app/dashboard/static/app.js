@@ -1,4 +1,4 @@
-/* ECG training monitor. Dependency-free.
+/* ECG dashboard: shared chart helpers + live training monitor. Dependency-free.
    Live: Server-Sent Events from /api/stream (pushed when run logs change).
    Snapshot: ./state.json (static export). */
 "use strict";
@@ -6,7 +6,7 @@
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const CC = { NORM: css("--c1"), MI: css("--c2"), STTC: css("--c3"), CD: css("--c4"), HYP: css("--c5") };
   const MC = { lgbm: css("--c7"), resnet1d: css("--c6"), hubert: css("--c8"), hubert_amp: css("--c4") };
-  const ML = { lgbm: "LightGBM (features)", resnet1d: "xResNet1d (scratch)", hubert: "HuBERT-ECG (probe)", hubert_amp: "HuBERT-ECG + amplitudes" };
+  const ML = { lgbm: "LightGBM", resnet1d: "xResNet1d", hubert: "HuBERT-ECG probe", hubert_amp: "HuBERT-ECG + amp." };
   const ORDER = ["lgbm", "resnet1d", "hubert", "hubert_amp"];
   const ACTIVE = new Set(["starting", "running", "evaluating"]);
   const NS = "http://www.w3.org/2000/svg";
@@ -88,13 +88,16 @@
       if (h !== this._leg) { this.leg.innerHTML = h; this._leg = h; }
     }
     update(series, opt = {}) {
-      this.series = series; this.vlines = opt.vlines || []; this.headIdx = opt.head; this.emptyText = opt.empty;
+      this.series = series; this.vlines = opt.vlines || []; this.hlines = opt.hlines || []; this.diag = !!opt.diag;
+      this.xTicks = opt.xTicks || null; this.headIdx = opt.head; this.emptyText = opt.empty;
       const pts = series.filter((s) => s.scale !== false).flatMap((s) => s.points).filter((p) => Number.isFinite(p[1]));
       if (!pts.length) { this.dom = null; this.draw(); return; }
       let [x0, x1] = opt.xDomain || [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0]))];
       if (x1 <= x0) x1 = x0 + 1;
-      let y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
+      const band = pts.concat(series.flatMap((s) => (s.band || []).flatMap((b) => [[b[0], b[1]], [b[0], b[2]]])));
+      let y0 = Math.min(...band.map((p) => p[1]), ...this.hlines.map((h) => h.y)), y1 = Math.max(...band.map((p) => p[1]), ...this.hlines.map((h) => h.y));
       const pad = (y1 - y0) * 0.1 || 0.01; y0 -= pad; y1 += pad;
+      if (opt.yDomain) [y0, y1] = opt.yDomain;
       const tgt = [x0, x1, y0, y1];
       if (!this.dom) { this.dom = tgt; this.draw(); return; }
       const from = this.dom.slice(), t0 = performance.now(), token = (this.anim = {});
@@ -110,6 +113,7 @@
     draw() {
       const W = this.node.clientWidth, H = Math.max(120, this.node.clientHeight - this.leg.offsetHeight - 4);
       const svg = this.svg;
+      if (W < 60) return;                                   // hidden view
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
       svg.textContent = "";
       this.hg = null;
@@ -126,16 +130,25 @@
       for (const t of yt) {
         if (t < y0 || t > y1) continue;
         el("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), class: "gl" }, svg);
-        el("text", { x: m.l - 8, y: Y(t) + 3.5, "text-anchor": "end" }, svg).textContent = t.toFixed(yd);
+        el("text", { x: m.l - 8, y: Y(t) + 3.5, "text-anchor": "end" }, svg).textContent = this.o.yTick ? this.o.yTick(t) : t.toFixed(yd);
       }
-      for (const t of ticks(x0, x1, Math.max(3, Math.floor(W / 90)))) {
-        if (t < x0 - 1e-9 || t > x1 + 1e-9 || X(t) > W - m.r - 44) continue;   // keep clear of the axis label
-        el("text", { x: X(t), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = t;
+      const xt = this.xTicks ? this.xTicks : ticks(x0, x1, Math.max(3, Math.floor(W / 90))).map((t) => [t, t]);
+      for (const [t, lab] of xt) {
+        if (t < x0 - 1e-9 || t > x1 + 1e-9 || (!this.xTicks && X(t) > W - m.r - 14 - 5.6 * String(this.o.xLabel).length)) continue;   // keep clear of the axis label
+        el("text", { x: X(t), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = lab;
       }
-      el("text", { x: W - m.r, y: H - m.b + 16, "text-anchor": "end", style: "fill:var(--text-3)" }, svg).textContent = this.o.xLabel;
+      if (!this.xTicks) el("text", { x: W - m.r, y: H - m.b + 16, "text-anchor": "end", style: "fill:var(--text-3)" }, svg).textContent = this.o.xLabel;
       const defs = el("defs", {}, svg);
       el("rect", { x: m.l - 8, y: m.t - 8, width: W - m.l - m.r + 16, height: H - m.t - m.b + 16 }, el("clipPath", { id: this.cid }, defs));
       const g = el("g", { "clip-path": `url(#${this.cid})` }, svg);
+      if (this.diag) el("line", { x1: X(Math.max(x0, y0)), y1: Y(Math.max(x0, y0)), x2: X(Math.min(x1, y1)), y2: Y(Math.min(x1, y1)), stroke: css("--text-3"), "stroke-dasharray": "4 4" }, g);
+      for (const h of this.hlines) {
+        el("line", { x1: m.l, x2: W - m.r, y1: Y(h.y), y2: Y(h.y), stroke: css("--text-2"), "stroke-dasharray": "5 4", opacity: 0.7 }, g);
+        if (h.label) el("text", { x: W - m.r - 4, y: Y(h.y) - 5, "text-anchor": "end", style: "fill:var(--text-2)" }, g).textContent = h.label;
+      }
+      for (const s of this.series) for (const b of s.band || []) {
+        el("line", { x1: X(b[0]), x2: X(b[0]), y1: Y(b[1]), y2: Y(b[2]), stroke: s.color, "stroke-width": 2, opacity: 0.45, "stroke-linecap": "round" }, g);
+      }
       for (const v of this.vlines) {
         el("line", { x1: X(v.x), x2: X(v.x), y1: m.t, y2: H - m.b, stroke: css("--text-3"), "stroke-dasharray": "3 4" }, g);
         const nearRight = X(v.x) > W - m.r - 36;
@@ -145,7 +158,8 @@
         const p = s.points.filter((q) => Number.isFinite(q[1]));
         if (!p.length) continue;
         el("path", { d: p.map((q, i) => `${i ? "L" : "M"}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(""), fill: "none", stroke: s.color,
-          "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: s.opacity ?? 1 }, g);
+          "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: s.opacity ?? 1,
+          "stroke-dasharray": s.dash || "none", class: "ln" }, g);
         if (s.dots) for (const q of p) el("circle", { cx: X(q[0]), cy: Y(q[1]), r: 3.5, fill: s.color, stroke: css("--surface"), "stroke-width": 1.5 }, g);
       }
       if (this.headIdx != null) {
@@ -179,54 +193,15 @@
       }
       if (!rows.length) { hideTip(); return; }
       el("line", { x1: X(xs), x2: X(xs), y1: m.t, y2: H - m.b, stroke: css("--text-3"), opacity: 0.5 }, this.hg);
-      showTip(`<div class="t">${this.o.xLabel} ${f(xs, this.o.xDigits)}</div>${rows.join("")}`, this.hover.cx, this.hover.cy);
+      const xlab = this.xTicks ? (this.xTicks.find((t) => t[0] === xs) || [0, f(xs, this.o.xDigits)])[1] : f(xs, this.o.xDigits);
+      showTip(`<div class="t">${this.o.xLabel} ${xlab}</div>${rows.join("")}`, this.hover.cx, this.hover.cy);
     }
   }
 
-  /* ---------- leaderboard dot-and-whisker ---------- */
-  class Whisker {
-    constructor(node) {
-      this.node = node;
-      this.leg = document.createElement("div"); this.leg.className = "legend"; node.appendChild(this.leg);
-      this.svg = el("svg", {}, node);
-      this.ro = new ResizeObserver(() => this.draw());
-      this.ro.observe(node);
-    }
-    update(rows, models) { this.rows = rows; this.models = models; this.leg.innerHTML = legendHtml(models.map((md) => ({ name: ML[md.model] || md.model, color: MC[md.model] || css("--c8"), dot: true }))); this.draw(); }
-    draw() {
-      if (!this.models) return;
-      const W = this.node.clientWidth, H = Math.max(120, this.node.clientHeight - this.leg.offsetHeight - 4), svg = this.svg;
-      svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H); svg.textContent = "";
-      const ms = this.models, rows = this.rows;
-      if (!ms.length) { el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "empty" }, svg).textContent = "No evaluated models"; return; }
-      const v = ms.flatMap((md) => rows.flatMap((r) => (md.metrics[`auroc_${r}`] ? md.metrics[`auroc_${r}`].slice(1) : [])));
-      const x0 = Math.floor((Math.min(...v) - 0.005) * 100) / 100, x1 = Math.min(1, Math.ceil((Math.max(...v) + 0.005) * 100) / 100);
-      const m = { l: 56, r: 12, t: 4, b: 22 }, band = (H - m.t - m.b) / rows.length;
-      const X = (z) => m.l + ((z - x0) / (x1 - x0)) * (W - m.l - m.r);
-      for (const t of ticks(x0, x1, Math.max(3, Math.floor(W / 80)))) {
-        el("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, class: "gl" }, svg);
-        el("text", { x: X(t), y: H - m.b + 15, "text-anchor": "middle" }, svg).textContent = t.toFixed(2);
-      }
-      rows.forEach((r, i) => {
-        const cy = m.t + band * (i + 0.5);
-        el("text", { x: m.l - 10, y: cy + 4, "text-anchor": "end", style: `fill:${r === "macro" ? "var(--text)" : "var(--text-2)"};font-weight:${r === "macro" ? 600 : 500}` }, svg).textContent = r === "macro" ? "Macro" : r;
-        ms.forEach((md, j) => {
-          const a = md.metrics[`auroc_${r}`];
-          if (!a) return;
-          const off = (j - (ms.length - 1) / 2) * Math.min(9, band / (ms.length + 1)), c = MC[md.model] || css("--c8");
-          el("line", { x1: X(a[1]), x2: X(a[2]), y1: cy + off, y2: cy + off, stroke: c, "stroke-width": 2, "stroke-linecap": "round", opacity: 0.8 }, svg);
-          const dot = el("circle", { cx: X(a[0]), cy: cy + off, r: 4.5, fill: c, stroke: css("--surface"), "stroke-width": 1.5 }, svg);
-          const hit = el("circle", { cx: X(a[0]), cy: cy + off, r: 10, fill: "transparent" }, svg);
-          hit.addEventListener("mousemove", (e) => { dot.setAttribute("r", 6); showTip(`<div class="t">${r === "macro" ? "Macro AUROC" : `${r} AUROC`}</div><div class="r"><span><i style="background:${c}"></i>${esc(ML[md.model] || md.model)}</span><b>${f(a[0])}</b></div><div class="t" style="margin:4px 0 0">95% CI ${f(a[1])}–${f(a[2])}</div>`, e.clientX, e.clientY); });
-          hit.addEventListener("mouseleave", () => { dot.setAttribute("r", 4.5); hideTip(); });
-        });
-      });
-    }
-  }
+  window.ECG = { css, el, esc, f, ticks, showTip, hideTip, legendHtml, tween, LineChart, MC, ML, ORDER, CC, ease };
 
   const loss = new LineChart($("c-loss"), { xLabel: "epoch", xDigits: 2, fy: (v, t) => f(v, t ? 4 : 2) });
   const auc = new LineChart($("c-auc"), { xLabel: "epoch", xDigits: 0, fy: (v, t) => f(v, t ? 4 : 2) });
-  const lbChart = new Whisker($("c-lb"));
 
   /* ---------- state ---------- */
   let S = null, MODE = "live", selected = null, es = null;
@@ -314,16 +289,6 @@
     $("pc-cap").textContent = last ? `epoch ${last.epoch} · marker = best` : "";
   }
 
-  function renderLeaderboard(s) {
-    if (!changed("lb", s.leaderboard)) return;
-    const lb = [...s.leaderboard].sort((a, b) => ORDER.indexOf(a.model) - ORDER.indexOf(b.model));
-    const top = lb.reduce((b, m) => (!b || m.metrics.auroc_macro[0] > b.metrics.auroc_macro[0] ? m : b), null);
-    const cell = (a, d = 3) => (a ? `${f(a[0], d)}<span class="ci">${f(a[1], d)}–${f(a[2], d)}</span>` : "–");
-    $("lbtable").innerHTML = `<table><thead><tr><th>Model</th><th class="num">Macro AUROC</th><th class="num">Macro AUPRC</th><th class="num">Brier</th></tr></thead><tbody>${lb.map((m) =>
-      `<tr class="fade"><td><span class="mdl"><i style="background:${MC[m.model] || css("--c8")}"></i>${esc(ML[m.model] || m.model)}</span></td><td class="num"${m === top ? ' style="color:var(--text);font-weight:600"' : ""}>${cell(m.metrics.auroc_macro)}</td><td class="num">${cell(m.metrics.auprc_macro)}</td><td class="num">${f(m.metrics.brier_macro?.[0])}</td></tr>`).join("")}</tbody></table>`;
-    lbChart.update([...s.classes, "macro"], lb);
-  }
-
   function runCells(r) {
     return [esc(r.run_id), esc(ML[r.model] || r.model), `<span class="badge ${esc(r.state)}">${esc(r.state)}</span>`, r.epoch ?? "–",
       f(r.best_dev_auroc, 4), f(r.test_auroc_macro), dur(r.train_s),
@@ -354,7 +319,7 @@
     if (MODE === "snapshot") pill("snap", `Snapshot · ${new Date(s.generated * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`);
     else if (nActive) pill("live", viewingActive ? "Live" : `Live · ${nActive} run training`);
     else pill("", "Connected · idle");
-    renderSelector(s); renderRun(s); renderLeaderboard(s); renderRuns(s); clock();
+    renderSelector(s); renderRun(s); renderRuns(s); clock();
   }
 
   // 1 s clock: elapsed / remaining tick smoothly between server pushes

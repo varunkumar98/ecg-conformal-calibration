@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering\small
+\caption{Discrimination and calibration on the held-out test fold (n = 2,158 ECGs).}
+\label{tab:table1}
+\begin{tabular}{lcccccc}
+\toprule
+Model & Macro AUROC & Macro AUPRC & ECE raw & ECE after TS & Brier after TS & Temperatures \\
+\midrule
+LightGBM (features) & 0.917\,{\tiny [0.909, 0.924]} & 0.803\,{\tiny [0.787, 0.819]} & 0.021\,{\tiny [0.015, 0.026]} & 0.017\,{\tiny [0.012, 0.021]} & 0.087\,{\tiny [0.083, 0.092]} & 1.06–1.14 \\
+xResNet1d (scratch) & 0.912\,{\tiny [0.904, 0.920]} & 0.794\,{\tiny [0.776, 0.811]} & 0.043\,{\tiny [0.036, 0.049]} & 0.019\,{\tiny [0.014, 0.024]} & 0.089\,{\tiny [0.085, 0.094]} & 1.25–1.49 \\
+HuBERT-ECG probe & 0.890\,{\tiny [0.881, 0.898]} & 0.745\,{\tiny [0.726, 0.763]} & 0.021\,{\tiny [0.015, 0.027]} & 0.014\,{\tiny [0.010, 0.019]} & 0.099\,{\tiny [0.094, 0.103]} & 1.04–1.19 \\
+HuBERT-ECG + amp. & 0.901\,{\tiny [0.893, 0.909]} & 0.763\,{\tiny [0.745, 0.780]} & 0.019\,{\tiny [0.014, 0.025]} & 0.017\,{\tiny [0.013, 0.022]} & 0.096\,{\tiny [0.092, 0.101]} & 1.04–1.19 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize ECE: macro expected calibration error, bias-corrected. TS: per-class temperature scaling fit on fold 9.}
+\end{table*}

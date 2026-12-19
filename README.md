@@ -17,6 +17,13 @@
   - *Noise:* the frozen probe is by far the least robust. Macro AUROC falls 0.25 at 0 dB SNR (LightGBM: 0.04), and split-conformal coverage drops to 0.75–0.78. Its "unsure" rate barely rises, so it is **confidently wrong** under noise: it doesn't know when it's wrong once the input shifts.
   - *Baseline wander:* the ResNet suffers most (AUROC −0.09 at 1 mV).
   - *One flat lead:* AUROC barely moves (at most −0.021) for any model. But the amplitude features in HuBERT + amp. go out of range and break its thresholds (coverage −0.30 with aVR zeroed).
+- **Saliency.** Lead-level attributions pass a deletion test only when signed. Unsigned |IG| maps track input amplitude and look the same for a random-weight network.
+  - *Supervised models:* their hypertrophy evidence sits where the textbook voltage criteria look (V5/V6).
+  - *HuBERT probe:* it spreads half its attribution over flat, isoelectric stretches of signal, where there is little cardiac signal but plenty of noise. That fits, but doesn't prove, its noise fragility.
+- **Trust layer.** A label-free signal-quality index, plus conformal thresholds calibrated per quality band, plus a "re-record" guard for flat leads. Under strong noise it recovers 3–18 points of coverage, and up to 24 points of disease coverage for the frozen model. It catches every disconnected electrode with no false alarms, and leaves clean-data coverage unchanged.
+  - *Mild noise is fine:* on technician-flagged noisy hospital ECGs, the existing guarantee already roughly holds (coverage 0.88–0.89).
+  - *Costs:* the frozen model pays for its protection with more "unsure" answers, including on clean data.
+- **Demo and paper (Phase 8).** A Gradio demo replays every model's answers for any test ECG and corruption, with and without the trust layer. Four paper tables and a workshop draft are generated from the result tables.
 - **Scope.** This concerns a *frozen* base model with a linear probe, which is the setting a compute-limited user would deploy. It isn't a claim about fine-tuned foundation models. RQ2–RQ4 ask whether the less accurate model at least knows when it is wrong.
 
 ## Research questions
@@ -37,8 +44,9 @@
 | 4 | Calibration | done |
 | 5 | Conformal + subgroups | done |
 | 6 | Corruptions | done |
-| 7 | Saliency | – |
-| 8 | Gradio demo, paper tables | – |
+| 7 | Saliency | done |
+| 7b | Signal-quality-aware trust layer | done |
+| 8 | Gradio demo, paper tables, draft | done |
 
 ## Setup
 
@@ -361,23 +369,195 @@ Tables:
 - `phase6_corruption_metrics.csv`: model × setting × metric with CIs. Metrics are AUROC (macro and per class), ECE, split and label-conditional coverage, positive coverage per class, and ambiguity.
 - `phase6_corruption_deltas.csv`: paired change vs clean, with p-values.
 
-## Real-time training monitor
+## Phase 7: what the models look at, and whether the maps can be trusted
 
-`app/dashboard/` is a dependency-free web monitor for training runs:
-- the run's status and progress;
-- live KPIs: epoch, dev macro AUROC, dev and train loss, throughput, RAM/MPS memory;
-- animated loss and per-class AUROC curves;
-- per-class bars;
-- the held-out test leaderboard with bootstrap CIs;
-- a run history you can click to view any past run.
+Scripts:
+- `scripts/70_attributions.py`: Integrated Gradients (Captum) for the ResNet and the HuBERT probe;
+- `71_lgbm_shap.py`: exact TreeSHAP for LightGBM;
+- `72_saliency_eval.py`: analysis.
+
+Settings are in `configs/saliency.yaml` and helpers in `src/ecgcp/eval/attribution.py`.
+
+**Sample.** 40 random test positives per class give 200 record–class pairs (197 records), the same for every model. Attribution targets the logit of the record's true class. Nothing is fit in this phase.
+
+**Method.**
+- **IG baselines:** a flat line in each model's input space. For the ResNet that is zero after train-fold standardization; for HuBERT, zero in its min–max-scaled input.
+- **HuBERT attribution grid:** HuBERT's input after preprocessing is 12 leads × 500 samples per 5 s window (100 Hz). Its attributions therefore map one-to-one onto the record's lead × time grid without differentiating through the filter and resampler. The probe head runs the backbone truncated after the selected layer (5), which reproduces the saved test logits within 0.003.
+- **Completeness** (attributions must sum to f(x) − f(baseline)):
+  - ResNet: 256 steps, error at most 0.047 logits.
+  - HuBERT: 128 steps; 56 pairs with error above 5% of the span were rerun at 512 steps. All pairs are now within 5% (median 0.05 logits; median span 7.2).
+- **LightGBM:** its TreeSHAP values are exact, and they sum to the logit (error 1.8e-14).
+- **Compute:** HuBERT IG took about 50 min on the M2 in total; everything else took minutes.
+- **Saved probe:** the HuBERT probe is now saved (`data/checkpoints/hubert_probe.npz`).
+
+**Which attributions can be trusted.** Each check uses per-record Spearman correlations, with bootstrap CIs over records (`results/tables/phase7_checks.csv`).
+
+| Check | xResNet1d | HuBERT probe |
+|---|---|---|
+| Deletion: *signed* lead contribution vs logit drop when that lead is zeroed | **+0.65** [0.61, 0.68] | +0.19 [0.15, 0.23] |
+| Deletion: *unsigned* lead share vs logit drop | +0.06 | +0.02 |
+| Logit drop when zeroing the most-positive lead / an average lead / the most-negative lead (median) | +1.25 / +0.20 / −0.55 | +0.33 / +0.13 / −0.04 |
+| Randomization: trained vs random-weight network, unsigned lead shares | **+0.87** (fails) | n/a |
+| Randomization: trained vs random-weight network, signed lead contributions | +0.08 (passes) | n/a |
+| Unsigned \|IG\| per lead vs \|input\| per lead | +0.90 (random net: +0.89) | +0.19 |
+
+- **Unsigned maps fail.** They are mostly a picture of the input's amplitude: a network with random weights produces nearly the same map. This is the Adebayo et al. (2018) failure, and it also defeats the deletion test.
+- **Signed lead contributions pass for the ResNet.** They predict what deleting a lead does (ρ = 0.65), and they change completely when the weights are randomized.
+- **HuBERT passes only weakly** (ρ = 0.19), as expected for a model that mixes all leads through attention. Its lead-level attributions explain less of its behaviour.
+- **Everything below therefore uses signed contributions in logit units.** These put IG and TreeSHAP on the same scale.
+
+**Where the evidence comes from** (`results/figures/phase7_lead_contrib.*`, `results/tables/phase7_lead_contrib.csv`). Mean signed contribution to the true class's logit, top three leads:
+
+| Class | LightGBM | xResNet1d | HuBERT probe |
+|---|---|---|---|
+| HYP | **V5 +0.97, V6 +0.82**, aVL +0.30 | **V6 +0.79, V5 +0.61**, aVF +0.50 | aVR +4.13, aVF +2.83, III +2.42 |
+| MI | V2 +0.66, V3 +0.49, aVR +0.32 | V5 +0.63, V2 +0.59, V1 +0.53 | V5 +4.64, V4 +3.63, III +1.67 |
+| CD | II +0.74, V1 +0.62, aVR +0.50 | aVL +0.82, III +0.79, V1 +0.63 | V1 +3.23, aVF +3.06, aVL +2.55 |
+| STTC | aVR +0.67, V5 +0.58, V6 +0.41 | V6 +1.05, I +0.95, V2 +0.55 | aVL +3.02, aVF +2.06, aVR +1.62 |
+
+- **Hypertrophy (HYP).** Both supervised models put their evidence where the standard voltage criteria look (R wave in V5/V6, Sokolow–Lyon). The frozen probe does not: its top leads are aVR, aVF and III.
+- **MI and conduction disorders.** LightGBM's MI evidence is anterior (V2–V3), and its CD evidence includes V1, the lead where bundle-branch blocks show most clearly.
+- **Agreement between models is low.** Class-level lead profiles correlate at ρ = −0.27 to +0.61 between models. Even models with similar AUROC read the ECG differently.
+
+**When within the beat** (`results/figures/phase7_beat_profiles.*`, `results/tables/phase7_beat.csv`). Attribution is aligned on lead-II R peaks and summed over leads.
+- **ResNet:** its evidence is concentrated on the QRS complex for every class, including STTC, whose defining changes lie after the QRS.
+- **HuBERT:** its STTC and HYP evidence sits largely in the ST-T segment (net +2.1 logits per beat in 100–450 ms), which is the physiologically expected place for ST-T changes and for LVH strain. But its profiles are noisy, and its evidence is spread across the whole beat.
+- **Flat segments.** 50% [49, 50] of HuBERT's |IG| falls on the flattest half of each lead's samples (0.5 = no preference for where the signal is). The ResNet's share is 19% and the random network's 13%. The example record (`results/figures/phase7_example.*`) shows HuBERT's attribution as fine speckle along the isoelectric baseline.
+
+  Flat stretches carry little cardiac signal but plenty of noise, so a model that draws evidence from them would be expected to break when noise is added, which is what Phase 6 found. **This is a consistent explanation, not a tested cause.**
+
+**Limitations.**
+- 40 records per class.
+- Positives only, regardless of whether the prediction was correct.
+- Fixed QRS/ST-T windows rather than delineated ones.
+- HuBERT attributions are w.r.t. its preprocessed input, not the raw signal.
+- The randomization test was run for the ResNet only. Randomizing a 93M-parameter pre-trained backbone is a different question.
+
+## Phase 7b: a signal-quality-aware trust layer
+
+Phases 5–6 showed that a 90% guarantee calibrated on clean ECGs silently fails under noise, and that a disconnected electrode can void it (−0.30 coverage). This phase builds the missing deployment piece. It asks two questions:
+- Can the guarantee be kept when recording quality drops?
+- Does the system know when an ECG should simply be re-recorded?
+
+We found no prior work that conditions conformal coverage of ECG diagnoses on measured signal quality, or that audits conformal coverage on PTB-XL's technician-annotated noisy recordings. Accuracy on those recordings has been studied (arXiv 2303.13915).
+
+Scripts:
+- `scripts/80_quality_index.py`: the signal quality index;
+- `81_real_noise_audit.py`: the real-world audit;
+- `82_make_cal_augment.py`: the noise-augmented calibration copies;
+- `83_trust_eval.py`: the evaluation.
+
+Settings are in `configs/trust.yaml` and the code in `src/ecgcp/quality/`.
+
+**1. A label-free signal quality index (SQI).**
+- *Inputs:* five descriptors per lead, computed from the raw signal alone:
+  - 30–50 Hz power share (noise);
+  - <0.7 Hz power share (baseline drift);
+  - kurtosis (a clean ECG is peaky);
+  - log amplitude;
+  - flat-lead flag.
+- *Model:* gradient-boosted trees fit on **folds 1–8** to PTB-XL's technician flags (static noise, burst noise, baseline drift, electrode problems). These flags are on 23% of records.
+- *Sanity checks* (`results/tables/trust_sqi_checks.csv`):
+  - **Technician flags on the test fold:** AUROC 0.72 for any flag (static noise 0.68, burst 0.67, drift 0.72). A logistic model on record summaries reached only 0.61.
+  - **Ceiling on that AUROC:** flag rates range from 6% to 41% across annotating nurses and from 8% to 34% across sites, so the flags partly record *who annotated*, not only the signal.
+  - **Synthetic corruption, never used to fit:** the score rises with Gaussian noise at every level (monotone) and with baseline wander. 94–96% of records score worse than their clean copy at 0 dB or 1 mV, but only 66–69% at mild 10–20 dB noise. This mild-noise blind spot is a known limitation.
+  - **Flat leads:** 100% of zeroed-lead records are detected, and no PTB-XL record is falsely flagged.
+
+**2. Real-world audit** (`results/tables/trust_real_noise_audit.csv`). This uses the existing models and Phase 5 thresholds on the 513 test ECGs that technicians flagged.
+- *Technician flags:* all four models do slightly worse on flagged records, consistently in direction. AUROC drops by 0.012–0.018, and split-conformal coverage is 0.887–0.892 against 0.901–0.902. No single model's difference is significant (p = 0.08–0.31).
+- *SQI quartiles:* no trend.
+- *Conclusion:* PTB-XL's annotated noise is mild, and hospital-grade recordings keep the guarantee approximately. The Phase 6 failures need stronger degradation, such as ambulatory or wearable recordings, which is the case the next component targets.
+
+**3. Quality-aware conformal with an input guard** (`src/ecgcp/quality/trust.py`). The output for each record is either **RE-RECORD**, or for each class one of {absent}, {present}, {unsure}.
+- **Guard:** any flat lead means RE-RECORD (a disconnected electrode).
+- **Thresholds:** label-conditional (one per class and true label), and Mondrian over 4 equal-mass SQI bins.
+- **Calibration pool:** fold 9 plus two copies of fold 9 with Gaussian noise at a random SNR between 0 and 30 dB per record. Baseline wander, lead-off and real technician-flagged noise are **never** used to calibrate.
+- **Checks on the pipeline:**
+  - each model reproduces its saved fold-9 logits on the clean copy;
+  - the augmentation hits its target SNR (median error 0.05 dB);
+  - a synthetic unit test shows binning restores coverage in a noisy bin where one threshold under-covers.
+- **Bin separation:** severe corruption lands in the worst bin (91% of 0 dB records; 76% of 1 mV wander, an unseen type). Clean records spread over all four bins (36 / 30 / 22 / 13%).
+
+**Results** (`results/tables/trust_eval*.csv`, `results/figures/trust_coverage.*`). These are paired changes against the Phase 5 label-conditional baseline, patient-bootstrap 95% CI:
+
+| Setting | Model | Coverage | Disease coverage | Ambiguous |
+|---|---|---|---|---|
+| clean | LightGBM / ResNet | +0.001 / −0.001 | −0.004 / −0.005 | +0.002 / **−0.007** |
+| clean | HuBERT / + amp. | −0.002 / +0.011 | +0.031 / +0.019 | **+0.079 / +0.054** |
+| noise 5 dB | ResNet | +0.018 [0.014, 0.023] | +0.008 | **−0.043** |
+| noise 5 dB | HuBERT | +0.087 [0.081, 0.093] | **+0.244** [0.229, 0.259] | +0.301 |
+| noise 0 dB | LightGBM / ResNet | +0.032 / +0.070 | +0.017 / +0.029 | +0.004 / −0.015 |
+| noise 0 dB | HuBERT / + amp. | +0.131 / +0.176 | +0.231 / +0.218 | +0.335 / +0.321 |
+| wander 1 mV (unseen) | HuBERT / + amp. | −0.003 / +0.018 | +0.070 / +0.055 | +0.153 / +0.123 |
+| wander 1 mV (unseen) | ResNet | +0.006 | +0.002 (n.s.) | −0.030 |
+| zeroed lead (any) | all | — | — | **RE-RECORD on 100%**; 0% on clean |
+| technician-flagged | all | 0.882–0.893 (baseline 0.878–0.890) | | |
+
+- **LightGBM and the ResNet:** under noise the layer is a free improvement, with higher coverage at equal or *lower* ambiguity. On clean data it changes nothing.
+- **Frozen foundation model:** it gains the most (disease coverage 0.49 → 0.72 at 0 dB, 0.60 → 0.85 at 5 dB, 0.84 → 0.91 under unseen wander). It pays for this in "unsure" answers, +8 points even on clean data. Clean records that land in mid-quality bins share thresholds with noisy calibration copies, and HuBERT's errors differ most between clean and noisy inputs.
+- **Ablation (augmented calibration, no bins):** severe noise needs the bins. At 0 dB, HuBERT's disease coverage is 0.57 with augmentation alone against 0.72 with bins, and the bins also cost less on clean data (0.28 vs 0.32 ambiguous).
+- **Limitations:**
+  - Coverage is still below 90% at 0 dB.
+  - The ResNet under unseen wander is not helped.
+  - Bins were fixed in advance (4) and not tuned.
+  - Within-bin exchangeability with real-world noise is an assumption that this evaluation tests but does not prove.
+  - Calibration copies share patients with clean fold 9.
+
+**Compute:** about 12 min, for features and HuBERT embeddings of the two calibration copies.
+
+## Phase 8: demo, paper tables and draft
+
+**Interactive demo** (`app/demo/`). Pick any of the 2,158 test ECGs, a recording condition (clean or one of the 18 corruptions) and a model; toggle the trust layer. It shows:
+- the 12-lead signal exactly as that model received it;
+- temperature-scaled probabilities and the conformal answer per class (absent / present / unsure);
+- the signal-quality band, and RE-RECORD when a lead is flat;
+- for the 197 attributed ECGs, signed Integrated Gradients shading over the trace and per-lead contributions (TreeSHAP for LightGBM).
+
+The demo runs no model. `scripts/90_demo_cache.py` refits the Phase 5 and 7b conformal predictors exactly as `83_trust_eval.py` does, caches every answer (6.6 MB), and asserts that the cache reproduces all 104 coverage values in `trust_eval.csv`. This also sidesteps the LightGBM/PyTorch OpenMP clash and keeps memory under 2 GB.
+
+```bash
+uv run python scripts/90_demo_cache.py      # ~10 s
+uv run python app/demo/app.py               # http://127.0.0.1:7860
+```
+
+**Paper tables** (`paper/tables/`, LaTeX + Markdown), generated from `results/tables/` by `scripts/91_paper_tables.py`:
+
+| Table | Content |
+|---|---|
+| 1 | Macro AUROC, AUPRC, ECE before and after temperature scaling, Brier, temperatures |
+| 2 | Conformal coverage overall, for patients ≥75 (single threshold vs per age band), hypertrophy caught (single vs label-conditional), unsure rate |
+| 3 | AUROC under 0 dB noise, 1 mV wander and the worst flat lead; disease coverage at 0 dB with and without the trust layer, with paired change |
+| 4 | Attribution checks: completeness, deletion and randomization, signed vs unsigned |
+
+**Draft** (`paper/draft.md`): a 4-page workshop write-up of Phases 1–7b. Every number in it comes from the tables above. References are listed for checking before submission.
+
+## Dashboard
+
+`app/dashboard/` is a dependency-free web dashboard with two parts.
+
+**Results explorer.** Built from `results/tables/*.csv` and the saved test predictions (`app/dashboard/results.py`, served at `/api/results`). Model chips pick which of the four models are compared on every view; each view has its own dropdowns and a short "How to read this" note.
+
+| View | Shows | Controls |
+|---|---|---|
+| Overview | Model recommender and a scorecard of seven measures with 95% CIs | Goal: accuracy, calibration, age-group coverage, decisiveness, noisy recordings |
+| Accuracy | Per-class AUROC/AUPRC with CIs; paired bootstrap differences with p-values | Metric; model A vs B |
+| Calibration | Reliability diagram; macro ECE by sex and age band | Class; raw vs temperature-scaled |
+| Uncertainty | Conformal coverage by patient group; disease coverage and unsure rate per class | Conformal method (6); class |
+| Robustness | Noise, baseline wander and flat-lead curves; per-model worst case | Corruption; measure; trust layer on/off |
+| Explainability | Signed lead-contribution heatmap; pass/fail sanity checks | Diagnosis |
+| Training | The live training monitor below | Run |
+
+The recommender re-ranks the selected models live, reports whether the runner-up's CI overlaps, and names the measure on which the winner is weakest. Reliability bins are the only values computed here (10 equal-width bins of the saved test probabilities, bins with fewer than 5 ECGs dropped).
+
+**Training monitor.** The run's status and progress; live KPIs (epoch, dev macro AUROC, dev and train loss, throughput, RAM/MPS memory); animated loss and per-class AUROC curves; per-class bars; a run history you can click to view any past run.
 
 ```bash
 uv run python app/dashboard/server.py            # open http://127.0.0.1:8765
 uv run python scripts/20_train_resnet.py --seed 43   # in another terminal: streams live
-uv run python app/dashboard/server.py --export results/dashboard   # static snapshot (index.html + state.json)
+uv run python app/dashboard/server.py --export results/dashboard   # static snapshot (index.html + state.json + results.json)
 ```
 
-Updates are pushed with Server-Sent Events whenever a run's log files change, so there is no fixed polling interval. The monitor only reads what experiments already write (`results/runs/live/<run_id>/{status.json,events.jsonl}` via `ecgcp.utils.live.LiveLogger`, and `results/tables/phase*_metrics.csv`), so training never depends on it. Extra seeds (`--seed N`) write `*_seedN` outputs and `results/tables/seeds/`, so they never overwrite the primary run.
+Updates are pushed with Server-Sent Events whenever a run's log files change, so there is no fixed polling interval. The monitor only reads what experiments already write (`results/runs/live/<run_id>/{status.json,events.jsonl}` via `ecgcp.utils.live.LiveLogger`, and the result tables), so training never depends on it. Extra seeds (`--seed N`) write `*_seedN` outputs and `results/tables/seeds/`, so they never overwrite the primary run.
 
 > **macOS note:** LightGBM (Homebrew `libomp`) and PyTorch each load their own OpenMP runtime and **segfault in the same process**. Keep them in separate scripts. The leakage test runs LightGBM in a subprocess for this reason.
 
@@ -390,7 +570,8 @@ scripts/      one entry point per experiment (numbered by phase)
 tests/        pytest
 results/      tables/ and figures/ (tracked); runs/ (raw logs, git-ignored)
 notebooks/    EDA only
-app/          dashboard/ (live UI); Gradio demo (Phase 8)
+app/          dashboard/ (results explorer + training monitor), demo/ (Gradio)
+paper/        draft.md, tables/ (generated)
 data/         raw + processed data (git-ignored)
 ```
 
@@ -409,5 +590,9 @@ Runs are logged to `results/runs/runs.csv` (config, seed, metrics) and one JSON 
 | `results/tables/phase4_*.csv`, `results/figures/phase4_*`, `results/predictions/*_ts_*.csv` | `uv run python scripts/40_calibration.py` |
 | `results/tables/phase5_*.csv`, `results/figures/phase5_*` | `uv run python scripts/50_conformal.py` |
 | `data/processed/corrupted/*.npy`, `results/tables/phase6_*.csv`, `results/figures/phase6_*` | `uv run python scripts/60_make_corruptions.py && uv run python scripts/61_corrupt_predict_lgbm.py && uv run python scripts/62_corrupt_predict_torch.py && uv run python scripts/63_corruption_eval.py` (~60 min) |
+| `data/processed/attr/*`, `results/tables/phase7_*.csv`, `results/figures/phase7_*` | `uv run python scripts/70_attributions.py && uv run python scripts/70_attributions.py --models hubert --refine && uv run python scripts/71_lgbm_shap.py && uv run python scripts/72_saliency_eval.py` (~55 min) |
+| `data/processed/quality/*`, `results/tables/trust_*.csv`, `results/figures/trust_coverage.*` | `uv run python scripts/80_quality_index.py && uv run python scripts/81_real_noise_audit.py && uv run python scripts/82_make_cal_augment.py && uv run python scripts/61_corrupt_predict_lgbm.py --in-dir data/processed/quality/cal --split val --names clean aug0 aug1 --prefix calaug && uv run python scripts/62_corrupt_predict_torch.py --in-dir data/processed/quality/cal --split val --names clean aug0 aug1 --prefix calaug && uv run python scripts/83_trust_eval.py` (~15 min; needs Phase 6 outputs) |
+| `data/processed/demo/cache.npz` (demo) | `uv run python scripts/90_demo_cache.py` (needs Phase 6 and 7b outputs) |
+| `paper/tables/*` | `uv run python scripts/91_paper_tables.py` |
 | `results/tables/compare_test_auroc_deltas.csv` | `uv run python scripts/32_compare_models.py` |
 | `results/tables/phase3_hubert_amplitude_diagnostic.csv` | `uv run python scripts/33_hubert_amplitude_diagnostic.py` |

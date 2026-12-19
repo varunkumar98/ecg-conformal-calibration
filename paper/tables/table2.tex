@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering\small
+\caption{Conformal prediction at a 90% target (alpha = 0.1), calibrated on fold 9.}
+\label{tab:table2}
+\begin{tabular}{lcccccc}
+\toprule
+Model & Coverage, all & Age $\geq$75, single threshold & Age $\geq$75, per age band & HYP caught, single & HYP caught, label-cond. & Unsure, label-cond. \\
+\midrule
+LightGBM (features) & 89.8\,{\tiny [89.1, 90.4]} & 86.4\,{\tiny [84.9, 87.8]} & 88.7\,{\tiny [87.2, 90.1]} & 42.4\,{\tiny [36.1, 48.4]} & 86.3\,{\tiny [82.1, 90.2]} & 14.0\,{\tiny [13.4, 14.7]} \\
+xResNet1d (scratch) & 89.9\,{\tiny [89.2, 90.5]} & 86.7\,{\tiny [85.4, 88.1]} & 89.8\,{\tiny [88.4, 91.0]} & 26.7\,{\tiny [21.3, 32.1]} & 91.2\,{\tiny [87.3, 94.4]} & 15.3\,{\tiny [14.5, 16.1]} \\
+HuBERT-ECG probe & 89.8\,{\tiny [89.2, 90.5]} & 85.9\,{\tiny [84.5, 87.2]} & 88.8\,{\tiny [87.5, 90.1]} & 36.3\,{\tiny [30.4, 41.9]} & 90.8\,{\tiny [87.5, 94.1]} & 20.1\,{\tiny [19.3, 20.9]} \\
+HuBERT-ECG + amp. & 89.8\,{\tiny [89.1, 90.4]} & 86.0\,{\tiny [84.6, 87.4]} & 88.8\,{\tiny [87.5, 90.2]} & 41.2\,{\tiny [35.5, 47.1]} & 89.7\,{\tiny [85.9, 93.1]} & 16.3\,{\tiny [15.6, 17.0]} \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize Coverage: share of per-class answers containing the true label. HYP caught: coverage among patients with hypertrophy (the class where a single threshold fails most). Unsure: share of answers keeping both labels. All values in \%.}
+\end{table*}

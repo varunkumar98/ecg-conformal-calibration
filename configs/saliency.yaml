@@ -1,0 +1,19 @@
+# Phase 7: attributions on the test fold (fold 10); nothing is fit here.
+seed: 42
+data_config: configs/data.yaml
+signals_path: data/processed/X100_f16.npy
+fs: 100
+per_class: 40                 # random test positives per class (same record-class pairs for every model)
+out_dir: data/processed/attr
+ig:
+  resnet_steps: 256           # completeness gap: median 0.5%, max 5.5% (pilot, 32 records)
+  hubert_steps: 128           # completeness gap: median 1.3%, max 4.1% (pilot, 8 records)
+  resnet_internal_batch: 128
+  hubert_internal_batch: 16   # ~2.6 GB MPS
+  refine_tol: 0.05            # rerun pairs whose |completeness error| > 5% of max(span, 1 logit)...
+  refine_steps: 512           # ...with this many steps (scripts/70 --refine)
+beat:
+  pre_s: 0.25                 # beat window around each R peak (lead II, neurokit2)
+  post_s: 0.45
+  qrs_s: [-0.06, 0.06]        # fixed windows relative to R for the QRS / ST-T shares
+  stt_s: [0.10, 0.45]
