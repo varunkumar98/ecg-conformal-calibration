@@ -1,4 +1,4 @@
-"""Phase 8 demo: cached outputs are consistent with the data and the trust layer's rules."""
+"""Demo: cached outputs are consistent with the data and the trust layer's rules."""
 import sys
 
 import numpy as np
