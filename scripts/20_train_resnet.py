@@ -1,4 +1,4 @@
-"""Phase 2: train xresnet1d from scratch, evaluate on folds 9 and 10.
+"""Train xresnet1d from scratch, evaluate on folds 9 and 10.
 
 Usage:
   uv run python scripts/20_train_resnet.py --benchmark     # time/memory estimate, no training
@@ -77,7 +77,7 @@ def main():
             opt.zero_grad()
             loss.backward()
             opt.step()
-            loss.item()                       # sync
+            loss.item()  # wait for the device so the step time is accurate
             times.append(time.time() - t)
             if i == 40:
                 break

@@ -1,7 +1,7 @@
-"""Phase 7b: exact TreeSHAP for LightGBM on the same record-class pairs as scripts/70.
+"""Exact TreeSHAP for LightGBM on the same record-class pairs as scripts/70.
 
 Usage: uv run python scripts/71_lgbm_shap.py   (own process: LightGBM and torch can't share one on macOS)
-The Phase 1 model is refit with its deterministic config and checked against the saved test logits.
+The scripts/12 model is refit with its deterministic config and checked against the saved test logits.
 Output: data/processed/attr/lgbm_shap.npz (contrib (N, F) for the pair's class, bias (N,), logit (N,)).
 """
 import json

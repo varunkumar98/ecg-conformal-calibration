@@ -1,4 +1,4 @@
-"""Phase 0 EDA: label distribution, co-occurrence, subgroup counts, example signals.
+"""Exploratory data analysis: label distribution, co-occurrence, subgroup counts, example signals.
 
 Usage: uv run python scripts/02_eda.py --config configs/data.yaml
 Writes results/tables/eda_*.csv and results/figures/eda_*.{pdf,png}.

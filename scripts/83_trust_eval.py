@@ -1,11 +1,11 @@
-"""Phase 7b-4: evaluate quality-aware conformal + input guard against the Phase 5 baseline.
+"""Evaluate quality-aware conformal + input guard against the label-conditional baseline.
 
 Usage: uv run python scripts/83_trust_eval.py
 Calibration: fold 9 (clean) for the baseline; fold 9 + noise-augmented copies for the others.
-Test: fold 10 under every Phase 6 setting (noise = seen corruption type; wander = unseen;
+Test: fold 10 under every corruption setting (noise = seen corruption type; wander = unseen;
 zeroed lead = guard), and the clean test split by technician quality flags (real noise, unseen).
 Methods (all label-conditional, alpha = 0.1):
-  baseline     Phase 5 label-conditional, clean fold 9
+  baseline     label-conditional (scripts/50), clean fold 9
   aug          + noise-augmented calibration pool, no quality bins          (ablation)
   qa           + Mondrian over label-free signal-quality bins               (proposed)
   qa+guard     + re-record when a lead is flat                              (proposed, deployed form)
@@ -27,7 +27,7 @@ from ecgcp.quality.trust import QualityAwareConformal
 from ecgcp.utils.common import load_config, resolve
 
 LBL = {"lgbm": "LightGBM", "resnet1d": "xResNet1d", "hubert": "HuBERT-ECG probe", "hubert_amp": "HuBERT-ECG + amp."}
-METH = {"baseline": ("Phase 5 label-cond.", "0.55", "--"), "aug": ("+ augmented calibration", PALETTE[3], ":"),
+METH = {"baseline": ("Label-cond. baseline", "0.55", "--"), "aug": ("+ augmented calibration", PALETTE[3], ":"),
         "qa+guard": ("+ quality bins + guard (proposed)", PALETTE[5], "-")}
 
 
@@ -56,7 +56,7 @@ def main():
         for c in copies:
             assert np.array_equal(meta.loc[cal[c][0].index, "row"].values, cal_rows)
         _, Yv, Lv = load_predictions(m, "val", C)
-        assert np.abs(cal["clean"][2] - Lv).max() < 5e-3, "clean calibration copy does not reproduce Phase 5 logits"
+        assert np.abs(cal["clean"][2] - Lv).max() < 5e-3, "clean calibration copy does not reproduce the saved fold-9 logits"
         Lp = np.concatenate([cal[c][2] for c in copies]); Yp = np.concatenate([cal[c][1] for c in copies])
         qp = np.concatenate([q_cal[c] for c in copies])
         fitted = {"baseline": QualityAwareConformal(alpha, None).fit(Lv, Yv, q_cal["clean"]),
@@ -107,7 +107,7 @@ def main():
                       "p_two_sided": max(2 * min((d <= 0).mean(), (d >= 0).mean()), 1 / len(d))})
     D = pd.DataFrame(drows)
     D.round(5).to_csv(resolve("results/tables/trust_eval_deltas.csv"), index=False)
-    print("paired change, proposed (qa+guard) minus Phase 5 baseline, 95% CI:")
+    print("paired change, proposed (qa+guard) minus label-conditional baseline, 95% CI:")
     for sname in ["clean", "noise_snr5", "noise_snr0", "wander_1mV"]:
         for m in cfg["models"]:
             r = D[(D.model == m) & (D.setting == sname) & (D.group == "all")].set_index("metric")

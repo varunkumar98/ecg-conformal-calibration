@@ -1,4 +1,4 @@
-"""Phase 6a: write one corrupted copy of the test fold per setting.
+"""Write one corrupted copy of the test fold per setting.
 
 Usage: uv run python scripts/60_make_corruptions.py [--config configs/corruptions.yaml]
 Output: data/processed/corrupted/<setting>.npy, (n_test, 12, 1000) float16, rows in the order of

@@ -1,7 +1,7 @@
-"""Phase 6d (RQ4): accuracy, calibration and conformal coverage under test-time corruptions.
+"""Robustness (RQ4): accuracy, calibration and conformal coverage under test-time corruptions.
 
 Usage: uv run python scripts/63_corruption_eval.py [--config configs/corruptions.yaml]
-Everything fit on clean data stays fixed: models, temperatures (Phase 4, clean fold 9) and
+Everything fit on clean data stays fixed: models, temperatures (scripts/40, clean fold 9) and
 conformal thresholds (clean fold 9). Only the test signals change.
 Outputs:
   results/tables/phase6_corruption_metrics.csv   model x setting x metric, patient-bootstrap CIs
@@ -37,7 +37,7 @@ def main():
 
     rows, boots, W = [], {}, None
     for m in cfg["models"]:
-        dv, Yv, Lv = load_predictions(m, "val", C)                       # clean fold 9
+        dv, Yv, Lv = load_predictions(m, "val", C)
         T = temps.loc[m, [f"T_{c}" for c in C]].values.astype(float)
         q_marg = cf.fit_marginal(Lv, Yv, alpha)
         q0, q1 = cf.label_conditional_q(cf.fit_label_conditional(Lv, Yv, alpha), None, 1, K)
@@ -72,7 +72,7 @@ def main():
                 res[f"{meth}_coverage_pos_macro"] = (np.mean([e for e, _ in pos_cov]), np.mean([b for _, b in pos_cov], 0))
             for met, (est, b) in res.items():
                 boots[(m, s["name"], met)] = (est, b)
-                if met.startswith("ece"):           # bias-corrected (see Phase 4)
+                if met.startswith("ece"):           # bias-corrected, as in scripts/40
                     r = 2 * est - b
                     e2, lo, hi = r.mean(), *np.quantile(r, [0.025, 0.975])
                 else:
@@ -111,7 +111,6 @@ def main():
         print(f"  {LABELS[m]:18s} " + "  ".join(f"{r.setting[5:]} {r.delta:+.3f}" for r in z.head(3).itertuples())
               + f"  | mean over leads {z.delta.mean():+.3f}")
 
-    # figures
     set_style()
     panels = [("auroc_macro", "Macro AUROC"), ("ece_macro_ts", "Macro ECE"),
               ("marginal_coverage", "Coverage (split)"), ("label_cond_coverage_pos_macro", "Disease coverage\n(label-cond.)")]

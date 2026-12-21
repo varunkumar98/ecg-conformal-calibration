@@ -1,4 +1,4 @@
-"""Phase 3c (diagnostic, fold 8 only): does per-lead min-max scaling cost HYP?
+"""Amplitude diagnostic (fold 8 only): does per-lead min-max scaling cost HYP?
 
 HuBERT-ECG's preprocessing scales each lead to [-1, 1], discarding absolute voltage,
 on which hypertrophy criteria (e.g. Sokolow-Lyon) rely. We append the 12 per-lead

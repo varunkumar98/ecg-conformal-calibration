@@ -1,10 +1,10 @@
-"""Phase 8: cache everything the demo shows, so the demo runs no model.
+"""Cache everything the demo shows, so the demo runs no model.
 
 For every test ECG, model and recording condition (clean + 18 corruptions) this stores the saved
 logits, temperature-scaled probabilities, and the per-class answer of two conformal predictors:
-  standard     label-conditional conformal fit on fold 9 (Phase 5 / 7b "baseline")
+  standard     label-conditional conformal fit on fold 9 (scripts/83 "baseline")
   trust layer  quality-binned label-conditional conformal on fold 9 + noisy copies, plus the
-               flat-lead guard (Phase 7b "qa+guard")
+               flat-lead guard (scripts/83 "qa+guard")
 Both are refit exactly as scripts/83_trust_eval.py does; the script asserts that the cached
 answers reproduce trust_eval.csv, so the demo cannot drift from the reported numbers.
 
@@ -79,7 +79,7 @@ def main():
                 if s == "clean":
                     out["ecg_id"], out["Y"] = df.index.values, Y.astype(np.int8)
                     out["patient_id"], out["age"], out["sex"] = df.patient_id.values, df.age.values, df.sex.values
-            # sanity: cached answers reproduce the reported coverage
+            # cached answers must reproduce the reported coverage
             for meth, sets, keep in [("baseline", s_std, np.ones(len(Y), bool)), ("qa+guard", s_qa, ~ab)]:
                 if keep.sum() == 0:
                     continue

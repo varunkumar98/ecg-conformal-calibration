@@ -1,12 +1,12 @@
-"""Phase 7b-1: label-free signal quality index (SQI), fit on folds 1-8 to technician annotations.
+"""Label-free signal quality index (SQI), fit on folds 1-8 to technician annotations.
 
 Usage: uv run python scripts/80_quality_index.py
 Sanity checks (printed and saved):
   - AUROC on the test fold against each technician quality flag (never seen for fold 10)
   - monotone response to synthetic Gaussian noise and baseline wander (never used to fit)
-  - flat-lead detection on the Phase 6 zeroed-lead sets, and false flats on clean records
+  - flat-lead detection on the zeroed-lead test sets, and false flats on clean records
 Output: data/processed/quality/sqi_all.npz (score, features for all records),
-        data/processed/quality/sqi_corrupt.npz (score per Phase 6 test setting),
+        data/processed/quality/sqi_corrupt.npz (score per corrupted test setting),
         results/tables/trust_sqi_checks.csv
 """
 import pickle
@@ -54,7 +54,7 @@ def main():
             rows.append({"check": f"test_auroc_{f}", "value": np.nan, "n_pos": int(y.sum())})
             print(f"test: {f} has only {y.sum()} flagged records; AUROC not reported")
 
-    # response to Phase 6 synthetic corruptions (never used to fit)
+    # response to synthetic corruptions (never used to fit)
     ccfg = load_config("configs/corruptions.yaml")
     cdir = resolve(ccfg["out_dir"])
     assert np.array_equal(np.load(cdir / "rows.npy"), np.sort(te.row.values))

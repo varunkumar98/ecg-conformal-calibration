@@ -1,8 +1,8 @@
-"""Phase 6b: LightGBM predictions on every corrupted test set.
+"""LightGBM predictions on every corrupted test set.
 
 Usage: uv run python scripts/61_corrupt_predict_lgbm.py
 Runs in its own process (LightGBM's libomp and torch can't share one on macOS).
-The Phase 1 model was not saved, so it is refit with the identical deterministic config and
+The scripts/12 model was not saved, so it is refit with the identical deterministic config and
 checked against the saved clean test predictions before use. Features are re-extracted with
 neurokit2 from each corrupted signal set.
 Output: results/predictions/corrupt/lgbm_<setting>_test.csv
@@ -23,9 +23,9 @@ from ecgcp.utils.common import load_config, resolve, set_seed
 
 def parse():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in-dir", default=None, help="folder of <name>.npy signal copies + rows.npy (default: Phase 6 corrupted test sets)")
+    ap.add_argument("--in-dir", default=None, help="folder of <name>.npy signal copies + rows.npy (default: corrupted test sets)")
     ap.add_argument("--split", default="test", choices=["test", "val"])
-    ap.add_argument("--names", nargs="+", default=None, help="which <name>.npy files (default: Phase 6 settings)")
+    ap.add_argument("--names", nargs="+", default=None, help="which <name>.npy files (default: all corruption settings)")
     ap.add_argument("--prefix", default="corrupt", help="predictions go to results/predictions/<prefix>/")
     return ap.parse_args()
 

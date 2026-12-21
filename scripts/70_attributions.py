@@ -1,4 +1,4 @@
-"""Phase 7a: Integrated Gradients for xResNet1d and the HuBERT-ECG probe, plus a lead-deletion
+"""Integrated Gradients for xResNet1d and the HuBERT-ECG probe, plus a lead-deletion
 faithfulness test and a model-randomization sanity test.
 
 Usage: uv run python scripts/70_attributions.py [--models resnet1d hubert]

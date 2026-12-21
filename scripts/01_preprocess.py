@@ -1,4 +1,4 @@
-"""Phase 0: verify download, build labels/metadata, write float16 signal memmap.
+"""Verify the download, build labels/metadata, write float16 signal memmap.
 
 Usage: uv run python scripts/01_preprocess.py --config configs/data.yaml
 Outputs (data/processed/):

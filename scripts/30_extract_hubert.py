@@ -1,4 +1,4 @@
-"""Phase 3a: extract frozen HuBERT-ECG embeddings once and cache them.
+"""Extract frozen HuBERT-ECG embeddings once and cache them.
 
 Usage: uv run python scripts/30_extract_hubert.py [--config configs/hubert.yaml] [--limit N]
 Output: data/processed/hubert_emb_f16.npy, shape (N_records, n_windows, 13, 768), float16,

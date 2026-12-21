@@ -1,4 +1,4 @@
-"""Phase 1a: extract handcrafted features for ALL records (clean signals) once.
+"""Extract handcrafted features for ALL records (clean signals) once.
 
 Usage: uv run python scripts/11_extract_features.py --config configs/lgbm.yaml
 Output: data/processed/features_nk.npy (N, F) float32, row order = meta.row,

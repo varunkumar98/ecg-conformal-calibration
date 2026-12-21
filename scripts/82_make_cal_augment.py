@@ -1,4 +1,4 @@
-"""Phase 7b-3: noise-augmented calibration copies of fold 9 (never fold 10).
+"""Noise-augmented calibration copies of fold 9 (never fold 10).
 
 Usage: uv run python scripts/82_make_cal_augment.py
 Writes data/processed/quality/cal/{clean,aug0,aug1}.npy (fold-9 rows, float16) + rows.npy and
@@ -26,7 +26,7 @@ def main():
     lo, hi = cfg["augment"]["snr_db_range"]
     snr = {}
     for c in range(cfg["augment"]["copies"]):
-        rng = np.random.default_rng([cfg["seed"], 1000 + c])         # streams distinct from Phase 6 (seed, index<19)
+        rng = np.random.default_rng([cfg["seed"], 1000 + c])         # streams distinct from scripts/60 (seed, index<19)
         s = rng.uniform(lo, hi, len(rows))
         y = cr.gaussian_noise(X, s[:, None, None], rng)
         np.save(out / f"aug{c}.npy", y.astype(np.float16)); snr[f"aug{c}"] = s

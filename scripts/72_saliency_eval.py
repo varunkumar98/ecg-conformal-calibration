@@ -1,4 +1,4 @@
-"""Phase 7c: what the attributions say, and whether to trust them.
+"""Attribution analysis: what the attributions say, and whether to trust them.
 
 Usage: uv run python scripts/72_saliency_eval.py
 Inputs: data/processed/attr/{pairs.csv, resnet1d_ig.npz, resnet1d_random_ig.npz, hubert_ig.npz, lgbm_shap.npz}
@@ -173,7 +173,6 @@ def main():
     checks.append({"check": "records_with_rpeaks", "model": "all", "value": float(np.mean([len(p) > 0 for p in rpk]))})
     pd.DataFrame(checks).round(5).to_csv(resolve("results/tables/phase7_checks.csv"), index=False)
 
-    # figures
     set_style()
     fig, axes = plt.subplots(3, 1, figsize=(7.0, 5.6))
     fig.subplots_adjust(hspace=0.45)

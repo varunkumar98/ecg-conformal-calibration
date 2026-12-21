@@ -1,7 +1,7 @@
-"""Phase 7b-2: does the clean-fitted conformal guarantee hold on recordings technicians flagged as noisy?
+"""Real-noise audit: does the clean-fitted conformal guarantee hold on recordings technicians flagged as noisy?
 
 Usage: uv run python scripts/81_real_noise_audit.py
-Uses the existing models and Phase 5 thresholds (fold 9); evaluates fold 10 split two ways:
+Uses the existing models and conformal thresholds from scripts/50 (fold 9); evaluates fold 10 split two ways:
   - technician flags: any quality flag vs none (and static noise / baseline drift separately)
   - label-free SQI quartiles (cut points from fold 9 scores, never from the test fold)
 Patient-bootstrap CIs; differences are computed on the same resamples.

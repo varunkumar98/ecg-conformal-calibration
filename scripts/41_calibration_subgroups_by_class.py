@@ -1,7 +1,7 @@
-"""Phase 4 addendum: per-class ECE by subgroup (sex, age bin), raw vs temperature-scaled.
+"""Per-class ECE by subgroup (sex, age bin), raw vs temperature-scaled.
 
 Usage: uv run python scripts/41_calibration_subgroups_by_class.py [--config configs/calibration.yaml]
-Phase 4 (40_calibration.py) computed per-class subgroup ECE inside its bootstrap but saved only the
+scripts/40_calibration.py computed per-class subgroup ECE inside its bootstrap but saved only the
 macro average. This script repeats that exact computation from the saved test predictions (same
 seed, same patient resamples, same 15 equal-width bins, same bias correction) and keeps every class.
 It reads only fold-10 predictions; temperatures come from the saved *_ts_test.csv files (fit on fold 9).
@@ -55,15 +55,15 @@ def main():
                                  "ece_plugin": r.plugin})
     out = pd.DataFrame(rows)
 
-    # sanity: macro rows reproduce Phase 4 exactly (same resamples), within CSV rounding
+    # macro rows must reproduce scripts/40 exactly (same resamples), within CSV rounding
     old = pd.read_csv(tab / "phase4_calibration_subgroups.csv")
     old["group"] = old["group"].astype(str)
     mac = out[out["class"] == "macro"].assign(group=lambda d: d.group.astype(str))
     j = mac.merge(old, on=["model", "state", "group_var", "group"])
-    assert len(j) == len(old), "subgroup rows do not line up with Phase 4"
+    assert len(j) == len(old), "subgroup rows do not line up with phase4_calibration_subgroups.csv"
     err = np.abs(j[["ece", "ci_low", "ci_high"]].values - j[["ece_macro", "ece_macro_ci_low", "ece_macro_ci_high"]].values).max()
-    assert err < 2e-5, f"macro ECE differs from Phase 4 by {err}"
-    print(f"macro ECE matches Phase 4 on {len(j)} rows (max abs diff {err:.1e})")
+    assert err < 2e-5, f"macro ECE differs from scripts/40 by {err}"
+    print(f"macro ECE matches scripts/40 on {len(j)} rows (max abs diff {err:.1e})")
 
     out.round(5).to_csv(tab / "phase4_calibration_subgroups_by_class.csv", index=False)
     wide = out[out.state == "ts"].pivot_table(index=["group_var", "group"], columns=["class", "model"], values="ece")

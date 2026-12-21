@@ -1,10 +1,10 @@
-"""Phase 8: the four paper tables, condensed from results/tables/*.csv (no recomputation).
+"""The four paper tables, condensed from results/tables/*.csv (no recomputation).
 
 Writes paper/tables/table{1..4}.tex (booktabs) and paper/tables/tables.md (same content).
   T1  discrimination and calibration (RQ1, RQ2)
   T2  conformal coverage: overall, oldest patients, present diseases (RQ3)
-  T3  robustness and the trust layer (RQ4, Phase 7b)
-  T4  attribution sanity checks (Phase 7)
+  T3  robustness and the trust layer (RQ4)
+  T4  attribution sanity checks
 All intervals are 95% patient-level bootstrap CIs (1,000 resamples) on the test fold.
 """
 from __future__ import annotations

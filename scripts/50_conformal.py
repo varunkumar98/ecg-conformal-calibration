@@ -1,4 +1,4 @@
-"""Phase 5 (RQ3): does split conformal keep 90% coverage across subgroups, and does Mondrian fix it?
+"""Conformal prediction (RQ3): does split conformal keep 90% coverage across subgroups, and does Mondrian fix it?
 
 Usage: uv run python scripts/50_conformal.py [--config configs/conformal.yaml]
 Protocol: every quantile is computed on fold 9 only and evaluated on fold 10. All sets are built
@@ -165,7 +165,6 @@ def main():
                 line.append(f"{g} {r.estimate:.3f}[{r.ci_low:.3f},{r.ci_high:.3f}]")
             print(f"  by age, {meth:13s}: " + "  ".join(line))
 
-    # figures
     set_style()
     order = [("sex", 0, "Male"), ("sex", 1, "Female")] + [("age_bin", a, a.replace(">=", "≥")) for a in dcfg["age_labels"]]
     off = np.linspace(-0.27, 0.27, len(cfg["models"]))

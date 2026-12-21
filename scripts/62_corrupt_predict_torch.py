@@ -1,4 +1,4 @@
-"""Phase 6c: xResNet1d and HuBERT-ECG probe predictions on every corrupted test set.
+"""xResNet1d and HuBERT-ECG probe predictions on every corrupted test set.
 
 Usage: uv run python scripts/62_corrupt_predict_torch.py
 - ResNet: the saved seed-42 checkpoint, train-fold lead standardization.
@@ -44,9 +44,9 @@ def check(name, test, L, C, tol, split="test"):
 
 def parse():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in-dir", default=None, help="folder of <name>.npy signal copies + rows.npy (default: Phase 6 corrupted test sets)")
+    ap.add_argument("--in-dir", default=None, help="folder of <name>.npy signal copies + rows.npy (default: corrupted test sets)")
     ap.add_argument("--split", default="test", choices=["test", "val"])
-    ap.add_argument("--names", nargs="+", default=None, help="which <name>.npy files (default: Phase 6 settings)")
+    ap.add_argument("--names", nargs="+", default=None, help="which <name>.npy files (default: all corruption settings)")
     ap.add_argument("--prefix", default="corrupt", help="predictions go to results/predictions/<prefix>/")
     return ap.parse_args()
 
@@ -66,7 +66,6 @@ def main():
     assert np.array_equal(np.load(cdir / "rows.npy"), test.row.values)
     out = resolve(f"results/predictions/{args.prefix}"); out.mkdir(parents=True, exist_ok=True)
 
-    # ResNet
     ck = torch.load(resolve("data/checkpoints/resnet1d_seed42.pt"), map_location="cpu", weights_only=False)
     net = XResNet1d(12, len(C), **ck["config"]["model"]); net.load_state_dict(ck["state_dict"]); net.to(dev).eval()
     stats = np.load(resolve("data/processed/train_lead_stats.npz"))

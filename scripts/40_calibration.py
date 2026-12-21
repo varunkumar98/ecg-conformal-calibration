@@ -1,4 +1,4 @@
-"""Phase 4 (RQ2): calibration of every model, before and after temperature scaling.
+"""Calibration (RQ2) of every model, before and after temperature scaling.
 
 Usage: uv run python scripts/40_calibration.py [--config configs/calibration.yaml]
 Protocol: per-class temperatures are fit on fold 9 (calibration fold, never used for
@@ -8,7 +8,7 @@ Outputs:
   results/tables/phase4_calibration_deltas.csv     paired deltas: TS - raw per model, and model pairs
   results/tables/phase4_temperatures.csv           fitted T per model x class
   results/tables/phase4_calibration_subgroups.csv  test ECE by sex and age bin, raw vs TS
-  results/predictions/<model>_ts_{val,test}.csv    temperature-scaled predictions (for Phases 5-6)
+  results/predictions/<model>_ts_{val,test}.csv    temperature-scaled predictions (used by scripts/50 and 63)
   results/figures/phase4_reliability.{pdf,png}            pooled over classes, one panel per model
   results/figures/phase4_reliability_per_class.{pdf,png}  model x class grid
   results/figures/phase4_subgroup_ece.{pdf,png}           macro ECE by sex / age bin after TS, 95% CI
@@ -132,7 +132,6 @@ def main():
     for r in deltas[(deltas.comparison != "ts_minus_raw") & (deltas.state == "ts") & (deltas.metric.isin(["ece_macro", "nll_macro"]))].itertuples():
         print(f"    {r.model_a:10s} - {r.model_b:10s} {r.metric:10s} {r.delta:+.4f} [{r.ci_low:+.4f}, {r.ci_high:+.4f}] p={r.p_two_sided:.3f}")
 
-    # figures
     set_style()
     nbins = cfg["reliability_bins"]
     fig, axes = plt.subplots(2, 2, figsize=(3.4, 3.5), sharex=True, sharey=True)

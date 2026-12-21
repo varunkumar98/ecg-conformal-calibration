@@ -1,4 +1,4 @@
-"""Phase 1b: one-vs-rest LightGBM on handcrafted features.
+"""One-vs-rest LightGBM on handcrafted features.
 
 Usage: uv run python scripts/12_train_lgbm.py --config configs/lgbm.yaml
 Protocol: early stopping on fold 8 (inner dev) -> refit on folds 1-8 -> predict folds 9, 10.

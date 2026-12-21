@@ -1,4 +1,4 @@
-"""Phase 3b: linear probe on frozen HuBERT-ECG embeddings.
+"""Linear probe on frozen HuBERT-ECG embeddings.
 
 Usage: uv run python scripts/31_train_probe.py [--config configs/hubert.yaml]
        uv run python scripts/31_train_probe.py --with-amplitudes    # "hubert_amp" variant
