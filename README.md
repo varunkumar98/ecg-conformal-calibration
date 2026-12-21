@@ -35,29 +35,14 @@
 - **RQ3.** Does split conformal prediction keep its coverage guarantee across subgroups (sex, age bins)? If not, does group-conditional (Mondrian) conformal fix it?
 - **RQ4.** How do accuracy, calibration and conformal coverage degrade under realistic test-time corruptions (Gaussian noise, baseline wander, a missing lead)?
 
-## Status
-
-| Phase | Content | Status |
-|---|---|---|
-| 0 | Environment, download, preprocessing, EDA | done |
-| 1 | LightGBM baseline | done |
-| 2 | 1D ResNet | done (seeds 42, 43; see notes) |
-| 3 | HuBERT-ECG embeddings + linear probe (+ amplitude variant) | done |
-| 4 | Calibration | done |
-| 5 | Conformal + subgroups | done |
-| 6 | Corruptions | done |
-| 7 | Saliency | done |
-| 7b | Signal-quality-aware trust layer | done |
-| 8 | Gradio demo, paper tables, draft | done |
-
 ## Setup
 
 Tested on a MacBook Air M2 (8 GB), macOS 26, Python 3.11.18, torch 2.16.0 (MPS).
 
 ```bash
-brew install uv awscli libomp   # once (libomp is required by LightGBM on macOS)
+brew install uv awscli libomp
 uv python install 3.11
-uv sync                         # creates .venv from uv.lock (pinned)
+uv sync
 ```
 
 `requirements.txt` is an export of `uv.lock` for non-uv users (`pip install -r requirements.txt && pip install -e .`).
@@ -67,10 +52,10 @@ uv sync                         # creates .venv from uv.lock (pinned)
 PTB-XL v1.0.3 (Wagner et al., 2020; PhysioNet, CC BY 4.0). Only the 100 Hz records (`records100/`) and CSVs are downloaded (~611 MB), from the PhysioNet open-data mirror `s3://physionet-open/ptb-xl/1.0.3/`.
 
 ```bash
-./scripts/00_download.sh                       # ~6 min, 611 MB
-uv run python scripts/01_preprocess.py         # ~1 min: SHA256 check + labels + memmap
-uv run pytest -q                               # label mapping, splits, memmap tests
-uv run python scripts/02_eda.py                # EDA tables + figures
+./scripts/00_download.sh
+uv run python scripts/01_preprocess.py
+uv run pytest -q
+uv run python scripts/02_eda.py
 ```
 
 ### Preprocessing decisions (`configs/data.yaml`)
