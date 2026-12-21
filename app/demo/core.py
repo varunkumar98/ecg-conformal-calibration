@@ -1,8 +1,8 @@
 """Demo logic, independent of the UI. Reads only cached outputs; runs no model.
 
   data/processed/demo/cache.npz            scripts/90_demo_cache.py
-  data/processed/corrupted/<setting>.npy   the exact test signals each model saw (Phase 6)
-  data/processed/attr/*                    signed attributions for 197 test ECGs (Phase 7)
+  data/processed/corrupted/<setting>.npy   the exact test signals each model saw (scripts/60)
+  data/processed/attr/*                    signed attributions for 197 test ECGs (scripts/70-71)
 
 A hosted copy may ship a subset of signals instead of data/processed/corrupted (scripts/92_space_bundle.py):
   data/processed/demo/signals/ids.npy + <setting>.npy   the same arrays, restricted to those ECG ids

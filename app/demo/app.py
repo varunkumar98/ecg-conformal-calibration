@@ -2,7 +2,7 @@
 
   uv run python app/demo/app.py            # http://127.0.0.1:7860
 
-Everything shown is replayed from cached held-out (test fold) outputs; no model runs here.
+Reads cached test-fold outputs (scripts/90_demo_cache.py).
 """
 from __future__ import annotations
 

@@ -763,7 +763,7 @@
         const r = await fetch(url, { cache: "no-store" });
         if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) continue;
         D = await r.json(); break;
-      } catch { /* try next */ }
+      } catch { /* fall through to the next source */ }
     }
     chips();
     if (D) renderAll();

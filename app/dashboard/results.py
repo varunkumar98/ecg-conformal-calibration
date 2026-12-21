@@ -141,7 +141,7 @@ def explain():
 
 
 def dataset():
-    """Split sizes and label counts from the Phase 0 EDA summary."""
+    """Split sizes and label counts from the EDA summary tables."""
     p = T / "eda_summary.json"
     if not p.exists():
         return None

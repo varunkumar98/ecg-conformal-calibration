@@ -182,7 +182,6 @@
     if (!ex.includes(S.exp)) S.exp = ex[0] || null;
     $("x-exp").innerHTML = ex.map((c) => `<option value="${c}"${c === S.exp ? " selected" : ""}>${esc(X.class_names[c])}</option>`).join("");
     $("x-exp").hidden = !ex.length;
-    // answers
     const rr = rerecord(S.set, j, S.trust), ans = answers(m, S.set, j, S.trust), p = probs(m, S.set, j), q = X.quality[S.set][j], fl = flat(S.set, j);
     $("x-anscap").textContent = rr ? "trust layer on" : S.trust ? `trust layer on · thresholds for quality “${QN[q - 1] || q}”` : "standard thresholds, calibrated on clean data";
     $("x-verdict").innerHTML = rr

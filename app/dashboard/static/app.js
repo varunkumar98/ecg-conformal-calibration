@@ -279,7 +279,6 @@
     $("bar").classList.toggle("run", st.state === "running");
     const last = ep[ep.length - 1], prev = ep[ep.length - 2];
 
-    // KPIs
     $("k-epoch").innerHTML = `${st.epoch ?? 0}<small> / ${st.max_epochs ?? "–"}</small>`;
     $("n-epoch").textContent = active ? `step ${st.step ?? 0} / ${spe}` : run.early_stop ? `early stop · best epoch ${st.best_epoch}` : st.state;
     tween("k-auc", last?.dev_auroc_macro, (v) => f(v, 4));
@@ -298,7 +297,6 @@
     tween("k-mem", st.rss_mb, (v) => `${Math.round(v)}<small> MB</small>`);
     $("n-mem").textContent = st.mps_mb ? `process RAM · MPS ${Math.round(st.mps_mb)} MB` : "process RAM";
 
-    // charts
     const raw = run.steps.map((p) => [p[0] / spe, p[1]]);
     const emaPts = [];
     let e = null;
