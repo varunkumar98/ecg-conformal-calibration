@@ -1,4 +1,4 @@
-# Phase 1: LightGBM one-vs-rest on handcrafted neurokit2 features
+# One-vs-rest LightGBM on handcrafted neurokit2 features
 seed: 42
 data_config: configs/data.yaml
 features_path: data/processed/features_nk.npy

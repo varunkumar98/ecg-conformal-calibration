@@ -1,10 +1,10 @@
-# Phase 5: split + Mondrian conformal prediction (RQ3)
+# Split and Mondrian conformal prediction (RQ3)
 seed: 42
 data_config: configs/data.yaml
 models: [lgbm, resnet1d, hubert, hubert_amp]
 alpha: 0.1               # target coverage 90%
 cal_split: val           # fold 9 calibrates every quantile
-eval_split: test         # fold 10
+eval_split: test
 methods:                 # groups: Mondrian partition; label: also condition on the true label
   marginal:     {groups: null,    label: false}   # one quantile per class
   mondrian_sex: {groups: sex,     label: false}   # one quantile per (sex, class)

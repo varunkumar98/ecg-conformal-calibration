@@ -1,4 +1,4 @@
-# Phase 7: attributions on the test fold (fold 10); nothing is fit here.
+# Attributions on the test fold (fold 10); nothing is fit here.
 seed: 42
 data_config: configs/data.yaml
 signals_path: data/processed/X100_f16.npy

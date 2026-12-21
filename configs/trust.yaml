@@ -1,4 +1,4 @@
-# Phase 7b: signal-quality-aware trust layer.
+# Signal-quality-aware trust layer.
 seed: 42
 data_config: configs/data.yaml
 signals_path: data/processed/X100_f16.npy

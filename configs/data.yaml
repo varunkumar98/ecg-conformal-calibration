@@ -1,8 +1,8 @@
-# Phase 0: PTB-XL data configuration
+# PTB-XL data configuration
 seed: 42
 raw_dir: data/raw/ptb-xl/1.0.3
 processed_dir: data/processed
-sampling_rate: 100          # Hz; we only use records100/
+sampling_rate: 100          # Hz; records100/ only
 n_samples: 1000             # 10 s at 100 Hz
 dtype: float16              # on-disk signal dtype (raw mV, unnormalized)
 classes: [NORM, MI, STTC, CD, HYP]

@@ -1,4 +1,4 @@
-# Phase 2: xresnet1d trained from scratch on 12 x 1000 (100 Hz, 10 s) signals
+# xresnet1d trained from scratch on 12 x 1000 (100 Hz, 10 s) signals
 seed: 42
 data_config: configs/data.yaml
 model:

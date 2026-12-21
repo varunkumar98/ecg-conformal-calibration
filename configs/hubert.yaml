@@ -1,4 +1,4 @@
-# Phase 3: frozen HuBERT-ECG (base) embeddings + linear probe
+# Frozen HuBERT-ECG (base) embeddings + linear probe
 seed: 42
 data_config: configs/data.yaml
 signals_path: data/processed/X100_f16.npy

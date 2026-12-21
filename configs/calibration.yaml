@@ -1,9 +1,9 @@
-# Phase 4: calibration (RQ2)
+# Calibration (RQ2): per-class temperature scaling and ECE
 seed: 42
 data_config: configs/data.yaml
 models: [lgbm, resnet1d, hubert, hubert_amp]
 fit_split: val          # fold 9: the only data temperature scaling ever sees
-eval_split: test        # fold 10
+eval_split: test
 ece_bins: 15            # equal-width; adaptive (equal-mass) ECE reported alongside
 reliability_bins: 10
 log_t_bounds: [-3.0, 3.0]

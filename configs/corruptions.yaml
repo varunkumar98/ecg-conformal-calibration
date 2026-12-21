@@ -1,4 +1,4 @@
-# Phase 6: test-time corruptions (RQ4). Applied to fold 10 only; every model, temperature and
+# Test-time corruptions (RQ4). Applied to fold 10 only; every model, temperature and
 # conformal quantile stays as fit on clean data (folds 1-9), so this measures robustness to shift.
 seed: 42
 data_config: configs/data.yaml
