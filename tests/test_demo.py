@@ -43,3 +43,34 @@ def test_attributions_attach_to_the_right_record(demo):
     # probabilities are a temperature-scaled sigmoid of the cached logits (T > 0 keeps the sign)
     L = demo.z["resnet1d/clean/logit"][i]
     assert np.all((v.probs > 0) & (v.probs < 1)) and np.array_equal(L > 0, v.probs > 0.5)
+
+
+def test_subset_keeps_every_explained_ecg_and_every_class(demo):
+    from core import select_subset
+    ex = list(dict.fromkeys(int(e) for e in demo.pairs.ecg_id))
+    pos = select_subset(demo.ecg_ids, demo.z["Y"], ex)
+    ids = set(int(demo.ecg_ids[i]) for i in pos)
+    assert set(ex) <= ids and len(pos) == len(set(pos.tolist()))
+    assert demo.z["Y"][pos].sum(0).min() >= 40
+    assert np.array_equal(pos, select_subset(demo.ecg_ids, demo.z["Y"], ex))      # deterministic
+
+
+EXPLORER = REPO_ROOT / "data/processed/demo/explorer"
+
+
+@pytest.mark.skipif(not (EXPLORER / "index.json").exists(), reason="run scripts/93_explorer_data.py first")
+def test_case_explorer_data_matches_the_demo(demo):
+    import json
+    X = json.loads((EXPLORER / "index.json").read_text())
+    for j in range(0, len(X["ecg"]), 37):
+        e = X["ecg"][j]
+        sig = np.fromfile(EXPLORER / "sig" / f"{e}.bin", "<i2").reshape(len(X["stored"]), 12, X["samples"]) / 1000
+        assert np.abs(sig[0] - demo.signal("clean", demo.pos[e])).max() <= 5e-4 + 1e-9   # 1 microvolt quantisation
+        for m in X["models"]:
+            for s in ("clean", "noise_snr0", "zero_V1"):
+                for t in (True, False):
+                    v = demo.view(e, s, m, t)
+                    a = [int(c) for c in X["answer"][m][s]["trust" if t else "std"][5 * j:5 * j + 5]]
+                    assert a == [int(x) for x in v.answers]
+                    assert np.allclose(np.array(X["prob"][m][s][5 * j:5 * j + 5]) / 1e4, v.probs, atol=6e-5)
+                    assert (t and X["rerecord"][s][j] == "1") == v.rerecord

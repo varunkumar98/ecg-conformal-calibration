@@ -4,8 +4,14 @@
 "use strict";
 {
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const CC = { NORM: css("--c1"), MI: css("--c2"), STTC: css("--c3"), CD: css("--c4"), HYP: css("--c5") };
-  const MC = { lgbm: css("--c7"), resnet1d: css("--c6"), hubert: css("--c8"), hubert_amp: css("--c4") };
+  // Colours are read from the active theme; objects are mutated in place on a theme switch so every
+  // module holding a reference picks up the new steps, then "ecg:theme" asks each view to redraw.
+  const CC = {}, MC = {};
+  function palette() {
+    Object.assign(CC, { NORM: css("--c1"), MI: css("--c2"), STTC: css("--c3"), CD: css("--c4"), HYP: css("--c5") });
+    Object.assign(MC, { lgbm: css("--c7"), resnet1d: css("--c6"), hubert: css("--c8"), hubert_amp: css("--c4") });
+  }
+  palette();
   const ML = { lgbm: "LightGBM", resnet1d: "xResNet1d", hubert: "HuBERT-ECG probe", hubert_amp: "HuBERT-ECG + amp." };
   const ORDER = ["lgbm", "resnet1d", "hubert", "hubert_amp"];
   const ACTIVE = new Set(["starting", "running", "evaluating"]);
@@ -70,8 +76,26 @@
   /* ---------- persistent line chart with animated domain + crosshair ---------- */
   class LineChart {
     constructor(node, o) {
-      this.node = node; this.o = o; this.series = []; this.dom = null; this.hover = null;
-      this.leg = document.createElement("div"); this.leg.className = "legend"; node.appendChild(this.leg);
+      this.node = node; this.o = o; this.series = []; this.all = []; this.dom = null; this.hover = null;
+      this.hidden = new Set(); this.focus = null; this.items = [];
+      this.leg = document.createElement("div"); this.leg.className = "legend leg-t"; node.appendChild(this.leg);
+      // legend: click toggles a line, double-click shows only that line, hover highlights it
+      this.leg.addEventListener("click", (e) => {
+        const k = e.target.closest("[data-k]")?.dataset.k; if (k == null) return;
+        if (e.detail > 1) return;                                       // handled by dblclick
+        const keys = this.items.map((i) => i.name);
+        if (this.hidden.has(k)) this.hidden.delete(k);
+        else if (keys.filter((x) => !this.hidden.has(x)).length > 1) this.hidden.add(k);
+        this.refresh();
+      });
+      this.leg.addEventListener("dblclick", (e) => {
+        const k = e.target.closest("[data-k]")?.dataset.k; if (k == null) return;
+        const keys = this.items.map((i) => i.name), solo = keys.every((x) => x === k || this.hidden.has(x)) && !this.hidden.has(k);
+        this.hidden = new Set(solo ? [] : keys.filter((x) => x !== k));
+        this.refresh();
+      });
+      this.leg.addEventListener("mouseover", (e) => { const k = e.target.closest("[data-k]")?.dataset.k ?? null; if (k !== this.focus) { this.focus = k; this.draw(); } });
+      this.leg.addEventListener("mouseleave", () => { if (this.focus != null) { this.focus = null; this.draw(); } });
       this.svg = el("svg", {}, node);
       this.cid = `clip${++clipId}`;
       this.svg.addEventListener("mousemove", (e) => {
@@ -83,11 +107,19 @@
       this.ro = new ResizeObserver(() => this.draw());
       this.ro.observe(node);
     }
+    owns(s, k) { return s.name === k || s.name.startsWith(`${k} ·`); }
+    visible(s) { return !this.items.some((i) => this.hidden.has(i.name) && this.owns(s, i.name)); }
     legend(items) {
-      const h = legendHtml(items);
+      this._items = items;
+      this.items = items.filter((i) => !i.static);
+      for (const k of [...this.hidden]) if (!this.items.some((i) => i.name === k)) this.hidden.delete(k);
+      const h = items.map((i) => `<span${i.static ? ' class="static"' : ` data-k="${esc(i.name)}" class="${this.hidden.has(i.name) ? "off" : ""}"`}><i class="${i.dot ? "d" : ""}" style="background:${i.color}"></i>${esc(i.name)}</span>`).join("");
       if (h !== this._leg) { this.leg.innerHTML = h; this._leg = h; }
     }
+    refresh() { this.legend(this._items || this.items); if (this._opt) this.update(this.all, this._opt); }
     update(series, opt = {}) {
+      this.all = series; this._opt = opt;
+      series = series.filter((s) => this.visible(s));
       this.series = series; this.vlines = opt.vlines || []; this.hlines = opt.hlines || []; this.diag = !!opt.diag;
       this.xTicks = opt.xTicks || null; this.headIdx = opt.head; this.emptyText = opt.empty;
       const pts = series.filter((s) => s.scale !== false).flatMap((s) => s.points).filter((p) => Number.isFinite(p[1]));
@@ -147,6 +179,7 @@
         if (h.label) el("text", { x: W - m.r - 4, y: Y(h.y) - 5, "text-anchor": "end", style: "fill:var(--text-2)" }, g).textContent = h.label;
       }
       for (const s of this.series) for (const b of s.band || []) {
+        if (this.focus != null && !this.owns(s, this.focus)) continue;
         el("line", { x1: X(b[0]), x2: X(b[0]), y1: Y(b[1]), y2: Y(b[2]), stroke: s.color, "stroke-width": 2, opacity: 0.45, "stroke-linecap": "round" }, g);
       }
       for (const v of this.vlines) {
@@ -154,13 +187,15 @@
         const nearRight = X(v.x) > W - m.r - 36;
         el("text", { x: X(v.x) + (nearRight ? -5 : 5), y: m.t + 9, "text-anchor": nearRight ? "end" : "start" }, g).textContent = v.label;
       }
+      const fo = (s) => (this.focus != null && !this.owns(s, this.focus) ? 0.12 : 1);
       for (const s of this.series) {
         const p = s.points.filter((q) => Number.isFinite(q[1]));
         if (!p.length) continue;
+        const gS = el("g", { opacity: fo(s), class: "rs" }, g);
         el("path", { d: p.map((q, i) => `${i ? "L" : "M"}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(""), fill: "none", stroke: s.color,
           "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: s.opacity ?? 1,
-          "stroke-dasharray": s.dash || "none", class: "ln" }, g);
-        if (s.dots) for (const q of p) el("circle", { cx: X(q[0]), cy: Y(q[1]), r: 3.5, fill: s.color, stroke: css("--surface"), "stroke-width": 1.5 }, g);
+          "stroke-dasharray": s.dash || "none", class: "ln" }, gS);
+        if (s.dots) for (const q of p) el("circle", { cx: X(q[0]), cy: Y(q[1]), r: 3.5, fill: s.color, stroke: css("--surface"), "stroke-width": 1.5 }, gS);
       }
       if (this.headIdx != null) {
         const p = this.series[this.headIdx]?.points.filter((q) => Number.isFinite(q[1]));
@@ -199,6 +234,20 @@
   }
 
   window.ECG = { css, el, esc, f, ticks, showTip, hideTip, legendHtml, tween, LineChart, MC, ML, ORDER, CC, ease };
+
+  /* ---------- theme ---------- */
+  const themeBtn = $("theme");
+  const themeLabel = () => { const d = document.documentElement.dataset.theme === "dark"; themeBtn.setAttribute("aria-label", d ? "Switch to light theme" : "Switch to dark theme"); themeBtn.title = d ? "Light theme" : "Dark theme"; };
+  themeLabel();
+  themeBtn.addEventListener("click", () => {
+    const root = document.documentElement, next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("ecg.theme", next); } catch { /* storage unavailable */ }
+    palette(); themeLabel();
+    const pc = $("perclass"); if (pc) delete pc.dataset.built;
+    if (S) render(S);
+    document.dispatchEvent(new Event("ecg:theme"));
+  });
 
   const loss = new LineChart($("c-loss"), { xLabel: "epoch", xDigits: 2, fy: (v, t) => f(v, t ? 4 : 2) });
   const auc = new LineChart($("c-auc"), { xLabel: "epoch", xDigits: 0, fy: (v, t) => f(v, t ? 4 : 2) });
@@ -316,7 +365,8 @@
     S = s;
     const nActive = s.runs.filter((r) => ACTIVE.has(r.state)).length;
     const viewingActive = ACTIVE.has(s.run?.status?.state);
-    if (MODE === "snapshot") pill("snap", `Snapshot · ${new Date(s.generated * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`);
+    $("pill").hidden = MODE === "snapshot";                // static export: no connection status
+    if (MODE === "snapshot") { /* nothing to report */ }
     else if (nActive) pill("live", viewingActive ? "Live" : `Live · ${nActive} run training`);
     else pill("", "Connected · idle");
     renderSelector(s); renderRun(s); renderRuns(s); clock();
@@ -334,7 +384,7 @@
     const elapsed = active ? now - st.started : st.state === "finished" && st.train_s ? st.train_s : st.updated - st.started;
     const eta = active && st.eta_s != null ? st.eta_s - (now - st.updated) : null;
     $("progright").textContent = `${st.state === "finished" ? "Trained in" : "Elapsed"} ${dur(elapsed)}${eta != null ? ` · ≤ ${dur(eta)} remaining (early stopping may end sooner)` : ""}`;
-    $("updated").textContent = MODE === "live" ? `Last update ${new Date((S.generated || now) * 1000).toLocaleTimeString("en-US")}` : `Generated ${new Date(S.generated * 1000).toLocaleString("en-US")}`;
+    $("updated").textContent = MODE === "live" ? `Last update ${new Date((S.generated || now) * 1000).toLocaleTimeString("en-US")}` : "";
   }
   setInterval(clock, 1000);
 

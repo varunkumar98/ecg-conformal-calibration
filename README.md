@@ -2,6 +2,8 @@
 
 **A frozen ECG foundation model versus supervised baselines: calibration and conformal coverage of 12-lead ECG diagnosis across patient subgroups and signal corruptions (PTB-XL)**
 
+**Live dashboard and case explorer:** https://varunkumar98.github.io/ecg-conformal-calibration/
+
 ## Findings so far
 
 - **Accuracy (RQ1).** A frozen HuBERT-ECG (base) with a linear probe trails both supervised baselines on PTB-XL superclasses. Test macro AUROC: 0.890 for the probe, against 0.917 for LightGBM and 0.912 for the 1D ResNet.
@@ -507,11 +509,18 @@ Settings are in `configs/trust.yaml` and the code in `src/ecgcp/quality/`.
 
 ## Phase 8: demo, paper tables and draft
 
-**Interactive demo** (`app/demo/`). Pick any of the 2,158 test ECGs, a recording condition (clean or one of the 18 corruptions) and a model; toggle the trust layer. It shows:
+**Interactive demo** (`app/demo/`). Pick any of the 2,158 test ECGs, a recording condition (clean or one of the 18 corruptions) and a model; toggle the trust layer. *Show* narrows the list to one diagnosis or to the explained ECGs, and Previous / Next / Random step through it. Three tabs:
+- **Diagnose**: the single view described below.
+- **Stress test**: the chosen ECG and model under all 19 conditions, one row each: answer and probability per class, wrong answers outlined, a right / unsure / wrong tally, and re-record rows where the flat-lead guard fires.
+- **Compare models**: the four models on the same ECG and condition, in the same layout.
+
+The Diagnose tab shows:
 - the 12-lead signal exactly as that model received it;
 - temperature-scaled probabilities and the conformal answer per class (absent / present / unsure);
 - the signal-quality band, and RE-RECORD when a lead is flat;
 - for the 197 attributed ECGs, signed Integrated Gradients shading over the trace and per-lead contributions (TreeSHAP for LightGBM).
+
+It opens in a light theme; the Light / Dark switch in the header restyles the page and redraws the figures in the matching palette.
 
 The demo runs no model. `scripts/90_demo_cache.py` refits the Phase 5 and 7b conformal predictors exactly as `83_trust_eval.py` does, caches every answer (6.6 MB), and asserts that the cache reproduces all 104 coverage values in `trust_eval.csv`. This also sidesteps the LightGBM/PyTorch OpenMP clash and keeps memory under 2 GB.
 
@@ -519,6 +528,8 @@ The demo runs no model. `scripts/90_demo_cache.py` refits the Phase 5 and 7b con
 uv run python scripts/90_demo_cache.py      # ~10 s
 uv run python app/demo/app.py               # http://127.0.0.1:7860
 ```
+
+`scripts/92_space_bundle.py` writes a self-contained Hugging Face Space (about 150 MB): the app, the cache, the attributions, and signals for 299 test ECGs (all 197 explained plus a class-stratified sample), since the full corrupted test set is ~940 MB.
 
 **Paper tables** (`paper/tables/`, LaTeX + Markdown), generated from `results/tables/` by `scripts/91_paper_tables.py`:
 
@@ -533,28 +544,32 @@ uv run python app/demo/app.py               # http://127.0.0.1:7860
 
 ## Dashboard
 
-`app/dashboard/` is a dependency-free web dashboard with two parts.
+`app/dashboard/` is a dependency-free web dashboard with two parts. It uses a card layout with a left navigation rail, which becomes a bottom bar below 720 px. It has a light theme (the default) and a dark theme, toggled from the rail; the choice is remembered. Both themes use the same validated categorical palette, stepped per surface, and the charts redraw when the theme changes.
 
-**Results explorer.** Built from `results/tables/*.csv` and the saved test predictions (`app/dashboard/results.py`, served at `/api/results`). Model chips pick which of the four models are compared on every view; each view has its own dropdowns and a short "How to read this" note.
+**Results explorer.** Built from `results/tables/*.csv` and the saved test predictions (`app/dashboard/results.py`, served at `/api/results`). Model chips pick which of the four models are compared on every view; each view has its own controls, and every chart can be enlarged into a centred focus view (Esc to close). Each card opens with a one-line finding computed from the data shown, for example the range across models or the lowest subgroup, and its (i) button opens a one-paragraph definition of the metric.
 
 | View | Shows | Controls |
 |---|---|---|
-| Overview | Model recommender and a scorecard of seven measures with 95% CIs | Goal: accuracy, calibration, age-group coverage, decisiveness, noisy recordings |
+| Overview | Split sizes; one card per model (macro AUROC with CI, AUROC-vs-noise sparkline, ECE, ambiguity, 0 dB coverage); AUROC, ECE and positive-class coverage by class; macro AUROC vs noise; all held-out metrics with 95% CIs | – |
 | Accuracy | Per-class AUROC/AUPRC with CIs; paired bootstrap differences with p-values | Metric; model A vs B |
-| Calibration | Reliability diagram; macro ECE by sex and age band | Class; raw vs temperature-scaled |
+| Calibration | Reliability diagram; ECE by sex and age band for the selected class or macro | Class; raw vs temperature-scaled; class / macro |
 | Uncertainty | Conformal coverage by patient group; disease coverage and unsure rate per class | Conformal method (6); class |
 | Robustness | Noise, baseline wander and flat-lead curves; per-model worst case | Corruption; measure; trust layer on/off |
 | Explainability | Signed lead-contribution heatmap; pass/fail sanity checks | Diagnosis |
+| Cases | The demo below in the browser: one test ECG at a time, as Diagnose / Stress test / Compare models | Show filter; ECG with Previous / Next / Random (also ← →); condition; model; trust layer |
 | Training | The live training monitor below | Run |
 
-The recommender re-ranks the selected models live, reports whether the runner-up's CI overlaps, and names the measure on which the winner is weakest. Reliability bins are the only values computed here (10 equal-width bins of the saved test probabilities, bins with fewer than 5 ECGs dropped).
+**Case explorer.** The Gradio demo's three views rebuilt without a server, so they run on the static snapshot. `scripts/93_explorer_data.py` exports the same 299 test ECGs as the Space bundle (55 MB): every model's probabilities and standard / trust-layer answers for all 19 conditions, signals as int16 microvolts, and the demo's attribution shading. Lead-off conditions are rebuilt in the browser from the clean signal with one lead zeroed, which the script verifies for every ECG. A test checks the exported answers and probabilities against `app/demo/core.Demo`; all 45,448 ECG × model × condition × trust combinations match. Rows in the stress-test and comparison tables select that condition or model.
 
-**Training monitor.** The run's status and progress; live KPIs (epoch, dev macro AUROC, dev and train loss, throughput, RAM/MPS memory); animated loss and per-class AUROC curves; per-class bars; a run history you can click to view any past run.
+Reliability bins are the only values computed here (10 equal-width bins of the saved test probabilities, bins with fewer than 5 ECGs dropped).
+
+**Training monitor.** The run's status and progress; live KPIs (epoch, dev macro AUROC, dev and train loss, throughput, RAM/MPS memory); animated loss and per-class AUROC curves (click a legend entry to hide a line, double-click to show it alone); per-class bars; a run history you can click to view any past run.
 
 ```bash
 uv run python app/dashboard/server.py            # open http://127.0.0.1:8765
 uv run python scripts/20_train_resnet.py --seed 43   # in another terminal: streams live
-uv run python app/dashboard/server.py --export results/dashboard   # static snapshot (index.html + state.json + results.json)
+uv run python scripts/93_explorer_data.py                          # case explorer data (~5 s, needs the demo cache)
+uv run python app/dashboard/server.py --export results/dashboard   # static snapshot (index.html + state.json + results.json + cases/)
 ```
 
 Updates are pushed with Server-Sent Events whenever a run's log files change, so there is no fixed polling interval. The monitor only reads what experiments already write (`results/runs/live/<run_id>/{status.json,events.jsonl}` via `ecgcp.utils.live.LiveLogger`, and the result tables), so training never depends on it. Extra seeds (`--seed N`) write `*_seedN` outputs and `results/tables/seeds/`, so they never overwrite the primary run.
@@ -570,7 +585,7 @@ scripts/      one entry point per experiment (numbered by phase)
 tests/        pytest
 results/      tables/ and figures/ (tracked); runs/ (raw logs, git-ignored)
 notebooks/    EDA only
-app/          dashboard/ (results explorer + training monitor), demo/ (Gradio)
+app/          dashboard/ (results explorer, case explorer, training monitor), demo/ (Gradio)
 paper/        draft.md, tables/ (generated)
 data/         raw + processed data (git-ignored)
 ```
@@ -588,11 +603,13 @@ Runs are logged to `results/runs/runs.csv` (config, seed, metrics) and one JSON 
 | `results/tables/phase3_hubert_metrics.csv`, `phase3_hubert_layer_grid.csv`, `results/figures/phase3_hubert_layers.*`, `results/predictions/hubert_*.csv` | `uv run python scripts/30_extract_hubert.py && uv run python scripts/31_train_probe.py` |
 | `results/tables/phase3_hubert_amp_metrics.csv`, `results/predictions/hubert_amp_*.csv` | `uv run python scripts/31_train_probe.py --with-amplitudes` |
 | `results/tables/phase4_*.csv`, `results/figures/phase4_*`, `results/predictions/*_ts_*.csv` | `uv run python scripts/40_calibration.py` |
+| `results/tables/phase4_calibration_subgroups_by_class.csv` | `uv run python scripts/41_calibration_subgroups_by_class.py` (after 40; ~30 s) |
 | `results/tables/phase5_*.csv`, `results/figures/phase5_*` | `uv run python scripts/50_conformal.py` |
 | `data/processed/corrupted/*.npy`, `results/tables/phase6_*.csv`, `results/figures/phase6_*` | `uv run python scripts/60_make_corruptions.py && uv run python scripts/61_corrupt_predict_lgbm.py && uv run python scripts/62_corrupt_predict_torch.py && uv run python scripts/63_corruption_eval.py` (~60 min) |
 | `data/processed/attr/*`, `results/tables/phase7_*.csv`, `results/figures/phase7_*` | `uv run python scripts/70_attributions.py && uv run python scripts/70_attributions.py --models hubert --refine && uv run python scripts/71_lgbm_shap.py && uv run python scripts/72_saliency_eval.py` (~55 min) |
 | `data/processed/quality/*`, `results/tables/trust_*.csv`, `results/figures/trust_coverage.*` | `uv run python scripts/80_quality_index.py && uv run python scripts/81_real_noise_audit.py && uv run python scripts/82_make_cal_augment.py && uv run python scripts/61_corrupt_predict_lgbm.py --in-dir data/processed/quality/cal --split val --names clean aug0 aug1 --prefix calaug && uv run python scripts/62_corrupt_predict_torch.py --in-dir data/processed/quality/cal --split val --names clean aug0 aug1 --prefix calaug && uv run python scripts/83_trust_eval.py` (~15 min; needs Phase 6 outputs) |
 | `data/processed/demo/cache.npz` (demo) | `uv run python scripts/90_demo_cache.py` (needs Phase 6 and 7b outputs) |
+| `data/processed/demo/explorer/*` (case explorer) | `uv run python scripts/93_explorer_data.py` (after 90) |
 | `paper/tables/*` | `uv run python scripts/91_paper_tables.py` |
 | `results/tables/compare_test_auroc_deltas.csv` | `uv run python scripts/32_compare_models.py` |
 | `results/tables/phase3_hubert_amplitude_diagnostic.csv` | `uv run python scripts/33_hubert_amplitude_diagnostic.py` |

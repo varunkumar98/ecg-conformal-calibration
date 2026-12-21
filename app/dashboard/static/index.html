@@ -1,36 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECG diagnosis models · reliability dashboard</title>
-<meta name="description" content="A dark dashboard comparing four 12-lead ECG diagnosis models on PTB-XL: accuracy with confidence intervals, calibration and reliability diagrams, conformal prediction coverage by age and sex, robustness to noise and electrode loss with a signal-quality-aware trust layer, lead-level explanations, a model recommender and a live training monitor.">
+<meta name="description" content="A light and dark dashboard comparing four 12-lead ECG diagnosis models on PTB-XL: accuracy with confidence intervals, calibration and reliability diagrams, conformal prediction coverage by age and sex, robustness to noise and electrode loss with a signal-quality-aware trust layer, lead-level explanations, a case explorer for individual test ECGs and a live training monitor.">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("ecg.theme") || "light"; } catch { document.documentElement.dataset.theme = "light"; }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
-<header class="bar">
-  <div class="brand">
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 20"><path d="M1 11h7l2-5 3 11 3-15 3 12 2-3h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
-    <div>
-      <h1>ECG diagnosis models</h1>
-      <span class="meta">PTB-XL · 12-lead · 5 diagnostic classes · held-out test fold, 2,158 ECGs</span>
-    </div>
+
+<aside class="rail" aria-label="Sections">
+  <a class="logo" href="#overview" aria-label="ECG diagnosis models"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 11h7l2-5 3 11 3-15 3 12 2-3h10"/></svg></a>
+  <nav id="tabs" role="tablist">
+    <a href="#overview" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span><span class="lb">Overview</span></a>
+    <a href="#accuracy" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="fill"/></svg></span><span class="lb">Accuracy</span></a>
+    <a href="#calibration" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20L20 4" stroke-dasharray="2 3"/><path d="M4 20c4-1 6-4 8-8s4-6 8-8"/></svg></span><span class="lb">Calibration</span></a>
+    <a href="#uncertainty" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><span class="lb">Uncertainty</span></a>
+    <a href="#robustness" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><path d="M2 12h3l2-5 3 10 2.5-7 2 4H22"/></svg></span><span class="lb">Robustness</span></a>
+    <a href="#explain" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="9.5" y="3" width="5" height="5" rx="1.2" class="fill"/><rect x="16" y="3" width="5" height="5" rx="1.2"/><rect x="3" y="9.5" width="5" height="5" rx="1.2" class="fill"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="9.5" width="5" height="5" rx="1.2"/><rect x="3" y="16" width="5" height="5" rx="1.2"/><rect x="9.5" y="16" width="5" height="5" rx="1.2"/><rect x="16" y="16" width="5" height="5" rx="1.2" class="fill"/></svg></span><span class="lb">Explain</span></a>
+    <a href="#cases" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M5.5 13h3l1.5-4 2.5 7 2-5 1.2 2h2.8"/></svg></span><span class="lb">Cases</span></a>
+    <a href="#training" role="tab"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 8c3 0 4 8 7 8s3-5 6-6"/></svg></span><span class="lb">Training</span></a>
+  </nav>
+  <button type="button" class="theme" id="theme" aria-label="Switch colour theme" title="Light / dark">
+    <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+  </button>
+</aside>
+
+<div class="main">
+<header class="appbar">
+  <div class="title">
+    <h1>ECG diagnosis models</h1>
+    <span class="meta">PTB-XL · 12-lead · 5 diagnostic classes · held-out test fold, 2,158 ECGs</span>
   </div>
   <div class="controls">
     <div class="chips" id="chips" role="group" aria-label="Models to compare"></div>
     <div id="pill" class="pill"><i></i><span id="pilltext">Connecting</span></div>
   </div>
-  <nav class="tabs" id="tabs" role="tablist">
-    <a href="#overview" role="tab">Overview</a>
-    <a href="#accuracy" role="tab">Accuracy</a>
-    <a href="#calibration" role="tab">Calibration</a>
-    <a href="#uncertainty" role="tab">Uncertainty</a>
-    <a href="#robustness" role="tab">Robustness</a>
-    <a href="#explain" role="tab">Explainability</a>
-    <a href="#training" role="tab">Training</a>
-  </nav>
 </header>
 
 <main class="wrap">
@@ -38,12 +47,20 @@
 <!-- OVERVIEW -->
 <section class="view" id="v-overview">
   <div class="vhead">
-    <div><h2>Which model should I use?</h2><p>Pick what matters most. The recommendation is computed live from held-out results, among the models selected above.</p></div>
-    <label class="sel"><span>Best model for</span><select id="o-goal"></select></label>
+    <div><h2>Overview</h2><p>PTB-XL v1.0.3 · 100 Hz, 12 leads, 10 s · 5 superclasses, multi-label · patient-level splits · 95% patient-level bootstrap CI</p></div>
   </div>
-  <div class="reco" id="o-reco"></div>
-  <div class="panel">
-    <div class="ph"><span>Scorecard</span><span class="cap">best per column highlighted · hover a column title for its meaning</span></div>
+  <div class="facts" id="o-facts"></div>
+  <div class="mcards" id="o-models"></div>
+  <div class="grid2">
+    <div class="panel" data-help="auroc"><div class="ph"><span class="ttl">AUROC by class</span><span class="cap">n+ = test positives</span></div><p class="take" id="o-auc-t"></p><div class="scroll"><table class="mx" id="o-auc"></table></div></div>
+    <div class="panel" data-help="ece"><div class="ph"><span class="ttl">ECE by class</span><span class="cap">temperature-scaled · raw below</span></div><p class="take" id="o-ece-t"></p><div class="scroll"><table class="mx" id="o-ece"></table></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel" data-help="dcov"><div class="ph"><span class="ttl">Positive-class coverage</span><span class="cap">label-conditional · ambiguity below</span></div><p class="take" id="o-cov-t"></p><div class="scroll"><table class="mx" id="o-cov"></table></div></div>
+    <div class="panel" data-help="snr"><div class="ph"><span class="ttl">Macro AUROC under noise</span><span class="cap">Gaussian · 95% CI</span></div><p class="take" id="o-noise-t"></p><div class="chart" id="o-noise"></div></div>
+  </div>
+  <div class="panel" data-help="table">
+    <div class="ph"><span class="ttl">All held-out metrics</span><span class="cap">test fold 10 · ECE after temperature scaling · conformal α = 0.1, label-conditional</span></div>
     <div class="scroll"><table class="score" id="o-score"></table></div>
   </div>
 </section>
@@ -51,16 +68,16 @@
 <!-- ACCURACY -->
 <section class="view" id="v-accuracy" hidden>
   <div class="vhead">
-    <div><h2>How well does each model rank patients?</h2><p>Higher is better. Whiskers are 95% confidence intervals from resampling patients.</p></div>
+    <div><h2>Discrimination</h2><p>Per-class and macro AUROC / AUPRC · 95% patient-level bootstrap CI</p></div>
     <div class="ctl">
       <label class="sel"><span>Metric</span><select id="a-metric"><option value="auroc">AUROC</option><option value="auprc">AUPRC</option></select></label>
     </div>
   </div>
-  <details class="howto"><summary>How to read this</summary><p><b data-g="auroc">AUROC</b> is the chance that a random patient with the condition scores higher than a random patient without it (0.5 = coin flip, 1 = perfect). <b data-g="auprc">AUPRC</b> focuses on the positive cases and is lower for rarer conditions. Overlapping whiskers mean the difference may be noise; the paired comparison below tests it directly.</p></details>
-  <div class="panel"><div class="chart tall" id="a-chart"></div></div>
-  <div class="panel">
-    <div class="ph"><span>Paired comparison</span>
+  <div class="panel" data-help="forest"><div class="ph"><span class="ttl">Per-class estimates</span><span class="cap">dot = estimate · line = 95% CI</span></div><p class="take" id="a-take"></p><div class="chart tall" id="a-chart"></div></div>
+  <div class="panel" data-help="paired">
+    <div class="ph"><span class="ttl">Paired comparison</span>
       <span class="ctl inline"><select id="a-ma" aria-label="Model A"></select><span class="vs">minus</span><select id="a-mb" aria-label="Model B"></select></span></div>
+    <p class="take" id="a-dtake"></p>
     <div id="a-delta"></div>
   </div>
 </section>
@@ -68,77 +85,119 @@
 <!-- CALIBRATION -->
 <section class="view" id="v-calibration" hidden>
   <div class="vhead">
-    <div><h2>Can the predicted probabilities be taken at face value?</h2><p>A calibrated model that says 30% is right about 30% of the time.</p></div>
+    <div><h2>Calibration</h2><p>10 equal-width bins, marker area ∝ bin count · per-class temperature scaling fitted on fold 9</p></div>
     <div class="ctl">
       <label class="sel"><span>Class</span><select id="c-class"></select></label>
-      <label class="sel"><span>Probabilities</span><select id="c-state"><option value="ts">Temperature-scaled</option><option value="raw">Raw</option></select></label>
+      <div class="seg" id="c-state" role="radiogroup" aria-label="Probabilities"><span class="thumb"></span><button type="button" role="radio" data-v="raw">Raw</button><button type="button" role="radio" data-v="ts">Temperature-scaled</button></div>
+      <button type="button" class="play" id="c-play" aria-pressed="false" title="Alternate between raw and temperature-scaled probabilities"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-play" d="M3 1.8v8.4L10 6z"/><path class="i-pause" d="M2.5 2h2.4v8H2.5zM7.1 2h2.4v8H7.1z"/></svg><span>Animate</span></button>
     </div>
   </div>
-  <details class="howto"><summary>How to read this</summary><p>Left: each point groups test ECGs by predicted probability; on the dashed diagonal, predictions match reality. Below the diagonal the model is over-confident. Right: <b data-g="ece">calibration error (ECE)</b>, the average gap between predicted and observed rates, by patient group. <b data-g="ts">Temperature scaling</b> is a one-parameter fix fitted on a separate calibration fold.</p></details>
   <div class="grid2">
-    <div class="panel"><div class="ph"><span>Reliability diagram</span><span class="cap" id="c-relcap"></span></div><div class="chart" id="c-rel"></div></div>
-    <div class="panel"><div class="ph"><span>Calibration error by patient group</span><span class="cap">macro ECE · lower is better</span></div><div class="chart" id="c-grp"></div></div>
+    <div class="panel" data-help="reliability"><div class="ph"><span class="ttl">Reliability diagram</span><span class="cap" id="c-relcap"></span></div><p class="take" id="c-reltake"></p><div class="chart" id="c-rel"></div><div class="ece-strip" id="c-ece"></div><div class="fx" id="c-relfx"></div></div>
+    <div class="panel" data-help="ecegroup"><div class="ph"><span class="ttl">ECE by subgroup</span><select id="c-gscope" class="mini" aria-label="ECE scope"><option value="class">Selected class</option><option value="macro">Macro</option></select><span class="cap" id="c-grpcap"></span></div><p class="take" id="c-grptake"></p><div class="chart" id="c-grp"></div><div class="fx" id="c-grpfx"></div></div>
   </div>
 </section>
 
 <!-- UNCERTAINTY -->
 <section class="view" id="v-uncertainty" hidden>
   <div class="vhead">
-    <div><h2>Does the 90% guarantee hold for every patient?</h2><p>Each model answers every diagnosis with <span class="tag a">absent</span> <span class="tag p">present</span> or <span class="tag u">unsure</span>, targeting the true answer in 90% of cases.</p></div>
+    <div><h2>Conformal prediction</h2><p>Multi-label split conformal, LAC scores on logits, α = 0.1, calibrated on fold 9 · per-label sets {0}, {1}, {0, 1}</p></div>
     <div class="ctl">
       <label class="sel"><span>Method</span><select id="u-method"></select></label>
       <label class="sel"><span>Class</span><select id="u-class"></select></label>
     </div>
   </div>
-  <p class="mdesc" id="u-desc"></p>
-  <details class="howto"><summary>How to read this</summary><p><b data-g="coverage">Coverage</b> is how often the answer includes the truth; the dashed line is the 90% target. <b data-g="dcov">Disease coverage</b> is the same, counted only among patients who have the condition: the clinically important number. <b data-g="unsure">Unsure rate</b> is the price paid for the guarantee: lower is more useful.</p></details>
+  <div class="mdesc" id="u-desc"></div>
   <div class="grid2">
-    <div class="panel"><div class="ph"><span>Coverage by patient group</span><span class="cap">target 90%</span></div><div class="chart" id="u-grp"></div></div>
-    <div class="panel"><div class="ph"><span>Disease caught vs unsure rate</span><span class="cap">per class</span></div><div class="chart" id="u-cls"></div></div>
+    <div class="panel" data-help="coverage"><div class="ph"><span class="ttl">Coverage by subgroup</span><span class="cap">target 1 − α</span></div><p class="take" id="u-gtake"></p><div class="chart" id="u-grp"></div></div>
+    <div class="panel" data-help="dcov"><div class="ph"><span class="ttl">Positive-class coverage</span><span class="cap">P(1 ∈ C | y = 1)</span></div><p class="take" id="u-ctake"></p><div class="chart" id="u-cls"></div></div>
   </div>
 </section>
 
 <!-- ROBUSTNESS -->
 <section class="view" id="v-robustness" hidden>
   <div class="vhead">
-    <div><h2>What happens when the recording is bad?</h2><p>Test ECGs are corrupted; every model, calibration and threshold stays as fitted on clean data.</p></div>
+    <div><h2>Robustness</h2><p>Test-time corruptions · models, temperatures and conformal thresholds frozen from clean data</p></div>
     <div class="ctl">
-      <label class="sel"><span>Corruption</span><select id="r-kind"><option value="noise">Electrical noise</option><option value="wander">Baseline wander</option><option value="zero">Loose electrode (one lead flat)</option></select></label>
+      <label class="sel"><span>Corruption</span><select id="r-kind"><option value="noise">Gaussian noise</option><option value="wander">Baseline wander</option><option value="zero">Single lead zeroed</option></select></label>
       <label class="sel"><span>Measure</span><select id="r-metric"></select></label>
-      <label class="switch"><input type="checkbox" id="r-trust"><span></span>Trust layer</label>
+      <label class="switch"><input type="checkbox" id="r-trust"><span></span>SQI + flat-lead guard</label>
     </div>
   </div>
-  <details class="howto"><summary>How to read this</summary><p><b data-g="snr">SNR</b> is signal-to-noise ratio: lower means noisier (0 dB = noise as strong as the heartbeat). Baseline wander is slow drift from breathing or movement. The <b data-g="trust">trust layer</b> scores signal quality from the ECG itself, uses thresholds calibrated for that quality level, and asks for a re-recording when a lead is flat. It applies to the coverage measures.</p></details>
-  <div class="guard" id="r-guard" hidden><b>Trust layer on:</b> a flat lead is detected in 100% of these ECGs (0% of clean ones), so each is sent back for re-recording instead of being diagnosed. Lines show what happens without it.</div>
-  <div class="panel"><div class="ph"><span id="r-title"></span><span class="cap" id="r-cap"></span></div><div class="chart" id="r-chart"></div></div>
+  <div class="guard" id="r-guard" hidden><b>Guard active:</b> flat lead detected in 100% of corrupted ECGs (0% of clean) · all abstain · lines show the baseline predictor</div>
+  <div class="panel" data-help="trust"><div class="ph"><span class="ttl" id="r-title"></span><span class="cap" id="r-cap"></span></div><p class="take" id="r-take"></p><div class="chart" id="r-chart"></div></div>
   <div class="cards" id="r-cards"></div>
 </section>
 
 <!-- EXPLAIN -->
 <section class="view" id="v-explain" hidden>
   <div class="vhead">
-    <div><h2>Which leads drive each diagnosis?</h2><p>Signed contribution of each lead to the diagnosis score, averaged over 40 test patients with the condition.</p></div>
+    <div><h2>Lead attribution</h2><p>Signed per-lead contribution to the class logit, mean over 40 positive test ECGs · Integrated Gradients (neural), TreeSHAP (LightGBM)</p></div>
     <div class="ctl"><label class="sel"><span>Diagnosis</span><select id="e-class"></select></label></div>
   </div>
-  <details class="howto"><summary>How to read this</summary><p>Warm cells push the model toward the diagnosis, cool cells push away. Colour is scaled per model. Values are in logit units and add up to the model's score. Contributions come from <b data-g="ig">Integrated Gradients</b> (neural models) and exact <b data-g="shap">TreeSHAP</b> (LightGBM). The checks on the right test whether these maps can be trusted.</p></details>
   <div class="grid-ex">
-    <div class="panel"><div class="ph"><span>Lead contributions</span><span class="cap" id="e-cap"></span></div><div class="chart" id="e-heat"></div></div>
-    <div class="panel"><div class="ph"><span>Can these explanations be trusted?</span></div><div id="e-checks"></div></div>
+    <div class="panel" data-help="ig"><div class="ph"><span class="ttl">Lead contributions</span><span class="cap" id="e-cap"></span></div><p class="take" id="e-take"></p><div class="chart" id="e-heat"></div></div>
+    <div class="panel" data-help="checks"><div class="ph"><span class="ttl">Attribution sanity checks</span></div><div id="e-checks"></div></div>
+  </div>
+</section>
+
+<!-- CASE EXPLORER -->
+<section class="view" id="v-cases" hidden>
+  <div class="vhead">
+    <div><h2>Case explorer</h2><p id="x-sub">Held-out test ECGs, one at a time</p></div>
+  </div>
+  <div class="panel xctl">
+    <div class="xrow">
+      <label class="fld"><span>Show</span><select id="x-show"></select></label>
+      <label class="fld grow"><span>Test ECG</span><select id="x-ecg"></select></label>
+      <div class="xnav" role="group" aria-label="Browse ECGs">
+        <button type="button" class="btn" id="x-prev" title="Previous ECG (←)">‹ Previous</button>
+        <button type="button" class="btn" id="x-next" title="Next ECG (→)">Next ›</button>
+        <button type="button" class="btn" id="x-rand" title="Random ECG">Random</button>
+      </div>
+    </div>
+    <div class="xrow">
+      <label class="fld"><span>Recording condition</span><select id="x-set"></select></label>
+      <label class="fld grow"><span>Model</span><select id="x-model"></select></label>
+      <label class="switch"><input type="checkbox" id="x-trust" checked><span></span>Trust layer</label>
+    </div>
+  </div>
+  <div class="xbar">
+    <div class="xsum" id="x-sum"></div>
+    <div class="seg" id="x-tabs" role="tablist" aria-label="Case views"><span class="thumb"></span><button type="button" role="tab" data-v="diag">Diagnose</button><button type="button" role="tab" data-v="stress">Stress test</button><button type="button" role="tab" data-v="compare">Compare models</button></div>
+  </div>
+  <div class="xpane" id="x-p-diag">
+    <div class="panel" data-help="case"><div class="ph"><span class="ttl">12-lead ECG</span><span class="cap" id="x-ecgcap"></span></div><p class="take" id="x-take"></p><div class="chart xecg" id="x-ecgc"></div></div>
+    <div class="grid2">
+      <div class="panel" data-help="answers"><div class="ph"><span class="ttl">Answers</span><span class="cap" id="x-anscap"></span></div><div id="x-verdict"></div></div>
+      <div class="panel" data-help="leads">
+        <div class="ph"><span class="ttl">Signal quality</span><span class="cap">estimated from the ECG alone</span></div><div id="x-quality"></div>
+        <div class="ph xlh"><span class="ttl">Lead contributions</span><select id="x-exp" class="mini" aria-label="Diagnosis to explain"></select></div><div id="x-leads"></div>
+      </div>
+    </div>
+  </div>
+  <div class="xpane" id="x-p-stress" hidden>
+    <div class="panel" data-help="stress"><div class="ph"><span class="ttl">Every recording condition</span><span class="cap" id="x-stcap"></span></div><p class="take" id="x-sttake"></p><div class="scroll" id="x-stress"></div></div>
+  </div>
+  <div class="xpane" id="x-p-compare" hidden>
+    <div class="panel" data-help="compare"><div class="ph"><span class="ttl">All four models</span><span class="cap" id="x-cmcap"></span></div><p class="take" id="x-cmtake"></p><div class="scroll" id="x-compare"></div></div>
   </div>
 </section>
 
 <!-- TRAINING (live monitor) -->
 <section class="view" id="v-training" hidden>
   <div class="vhead">
-    <div><h2>Training monitor</h2><p>Live view of training runs, updated as each step is logged.</p></div>
+    <div><h2>Training monitor</h2><p>Run logs streamed over SSE · dev fold 8</p></div>
     <label class="sel"><span>Run</span><select id="runsel" aria-label="Select run"></select></label>
   </div>
-  <section class="runline">
-    <div class="runid"><span id="runid">–</span><span id="badge" class="badge">–</span></div>
-    <div class="runmeta" id="runmeta"></div>
-  </section>
-  <div class="progress"><div id="bar"></div></div>
-  <div class="progmeta"><span id="progleft"></span><span id="progright"></span></div>
+  <div class="panel runcard">
+    <section class="runline">
+      <div class="runid"><span id="runid">–</span><span id="badge" class="badge">–</span></div>
+      <div class="runmeta" id="runmeta"></div>
+    </section>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="progmeta"><span id="progleft"></span><span id="progright"></span></div>
+  </div>
   <section class="kpis">
     <div class="kpi"><div class="k">Epoch</div><div class="v" id="k-epoch">–</div><div class="n" id="n-epoch"></div></div>
     <div class="kpi"><div class="k">Dev macro AUROC</div><div class="v" id="k-auc">–</div><div class="n" id="n-auc"></div></div>
@@ -148,19 +207,22 @@
     <div class="kpi"><div class="k">Memory</div><div class="v" id="k-mem">–</div><div class="n" id="n-mem"></div></div>
   </section>
   <section class="grid2">
-    <figure class="panel"><figcaption><span>Loss</span><span class="cap">train per step (EMA) · epoch means · dev fold 8</span></figcaption><div class="chart" id="c-loss"></div></figure>
-    <figure class="panel"><figcaption><span>Dev AUROC</span><span class="cap">per diagnostic class · fold 8</span></figcaption><div class="chart" id="c-auc"></div></figure>
+    <div class="panel" data-help="loss"><div class="ph"><span class="ttl">Loss</span><span class="cap">train per step (EMA) · epoch means · dev fold 8</span></div><div class="chart" id="c-loss"></div></div>
+    <div class="panel" data-help="devauc"><div class="ph"><span class="ttl">Dev AUROC</span><span class="cap">per diagnostic class · fold 8</span></div><div class="chart" id="c-auc"></div></div>
   </section>
   <section class="grid-lower">
-    <div class="panel"><div class="ph"><span>Per-class dev AUROC</span><span class="cap" id="pc-cap"></span></div><div id="perclass"></div></div>
-    <div class="panel"><div class="ph"><span>Runs</span><span class="cap" id="runs-cap"></span></div><div class="scroll"><table class="runs" id="runs"></table></div></div>
+    <div class="panel"><div class="ph"><span class="ttl">Per-class dev AUROC</span><span class="cap" id="pc-cap"></span></div><div id="perclass"></div></div>
+    <div class="panel"><div class="ph"><span class="ttl">Runs</span><span class="cap" id="runs-cap"></span></div><div class="scroll"><table class="runs" id="runs"></table></div></div>
   </section>
 </section>
 
 <footer class="foot"><span>Data: PTB-XL v1.0.3, PhysioNet, CC BY 4.0 · CIs: 1,000 patient-level bootstrap resamples</span><span id="updated"></span></footer>
 </main>
+</div>
 <div class="tooltip" id="tip" role="tooltip"></div>
-<script src="app.js"></script>
-<script src="views.js"></script>
+<div class="help-pop" id="help" role="dialog" aria-label="Definition" hidden><div class="help-h"><span id="help-t"></span><button type="button" class="icon-btn" id="help-x" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div><p id="help-b"></p></div>
+<script src="app.js?v=14"></script>
+<script src="views.js?v=14"></script>
+<script src="cases.js?v=14"></script>
 </body>
 </html>

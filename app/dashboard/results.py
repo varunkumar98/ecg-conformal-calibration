@@ -62,7 +62,13 @@ def calibration():
             groups.append({"model": r.model, "state": r.state, "var": r.group_var, "group": str(r.group), "n": int(r.n),
                            "ece": [R(r.ece_macro), R(r.ece_macro_ci_low), R(r.ece_macro_ci_high)],
                            "citl": [R(getattr(r, f"citl_{c}")) for c in CLASSES]})
-    return {"metrics": out, "temperatures": T_, "groups": groups}
+    bc = _csv("phase4_calibration_subgroups_by_class")       # per-class subgroup ECE (scripts/41)
+    by_class = {}
+    if bc is not None:
+        for r in bc.rename(columns={"class": "cls"}).itertuples():
+            by_class.setdefault(r.model, {}).setdefault(r.state, {}).setdefault(r.cls, {})[f"{r.group_var}:{r.group}"] = \
+                [R(r.ece), R(r.ci_low), R(r.ci_high)]
+    return {"metrics": out, "temperatures": T_, "groups": groups, "groups_by_class": by_class}
 
 
 def reliability(n_bins: int = 10):
@@ -134,12 +140,23 @@ def explain():
     return {"contrib": contrib, "checks": checks}
 
 
+def dataset():
+    """Split sizes and label counts from the Phase 0 EDA summary."""
+    p = T / "eda_summary.json"
+    if not p.exists():
+        return None
+    import json
+    e = json.loads(p.read_text())
+    return {"records": e["split_sizes"]["records_used"], "patients": e["split_sizes"]["patients_used"],
+            "pos": {c: e["class_counts"][c] for c in CLASSES}}
+
+
 def build():
-    return {"classes": CLASSES, "models": MODELS, "accuracy": accuracy(), "deltas": deltas(),
+    return {"classes": CLASSES, "models": MODELS, "dataset": dataset(), "accuracy": accuracy(), "deltas": deltas(),
             "calibration": calibration(), "reliability": reliability(), "conformal": conformal(),
             "robustness": robustness(), "explain": explain()}
 
 
 def signature() -> tuple:
-    files = list(T.glob("*.csv")) + [P / f"{m}_{s}test.csv" for m in MODELS for s in ("", "ts_")]
+    files = list(T.glob("*.csv")) + [T / "eda_summary.json"] + [P / f"{m}_{s}test.csv" for m in MODELS for s in ("", "ts_")]
     return tuple(sorted((str(f), f.stat().st_mtime_ns) for f in files if f.exists()))

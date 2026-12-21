@@ -9,3 +9,4 @@ mlruns/
 .ipynb_checkpoints/
 results/predictions/
 results/dashboard/
+/build/

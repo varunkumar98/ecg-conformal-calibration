@@ -53,3 +53,13 @@ def test_dashboard_results_payload_matches_tables():
     for m, states in d["reliability"].items():
         for pts in states["raw"].values():
             assert all(0 <= p[0] <= 1 and 0 <= p[1] <= 1 for p in pts)
+    # per-class subgroup ECE: every model x state x class has all six subgroups, CI brackets the estimate,
+    # and the dataset facts agree with the test-fold size used everywhere else
+    gbc = d["calibration"]["groups_by_class"]
+    for m in res.MODELS:
+        for st in ("raw", "ts"):
+            for c in res.CLASSES:
+                g = gbc[m][st][c]
+                assert set(g) == {"sex:0", "sex:1", "age_bin:<40", "age_bin:40-59", "age_bin:60-74", "age_bin:>=75"}
+                assert all(lo <= est <= hi for est, lo, hi in g.values())
+    assert d["dataset"]["records"]["test"] == 2158 and d["dataset"]["patients"]["test"] == 1877

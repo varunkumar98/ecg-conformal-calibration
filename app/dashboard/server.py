@@ -29,6 +29,7 @@ import results as R  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).resolve().parent / "static"
+CASES = ROOT / "data/processed/demo/explorer"          # Case explorer data (scripts/93_explorer_data.py)
 TABLES = ROOT / "results" / "tables"
 LIVE = ROOT / "results" / "runs" / "live"
 CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
@@ -147,6 +148,17 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def send_head(self):
+        # static assets: always revalidate, so an edited app.js / style.css is never served stale
+        self._static = True
+        return super().send_head()
+
+    def end_headers(self):
+        if getattr(self, "_static", False):
+            self.send_header("Cache-Control", "no-cache")
+            self._static = False
+        super().end_headers()
+
     def _json(self, obj):
         body = json.dumps(obj, default=float).encode()
         self.send_response(200)
@@ -166,6 +178,18 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if url.path.startswith("/cases/"):
+            f = (CASES / url.path[len("/cases/"):]).resolve()
+            if not f.is_relative_to(CASES.resolve()) or not f.is_file():
+                return self.send_error(404)
+            body = f.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json" if f.suffix == ".json" else "application/octet-stream")
+            self.send_header("Cache-Control", "no-cache")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -204,6 +228,8 @@ def export(outdir: Path):
     snap["details"] = {r["run_id"]: run_detail(r["run_id"], snap["runs"]) for r in snap["runs"]}
     (outdir / "state.json").write_text(json.dumps(snap, default=float))
     (outdir / "results.json").write_bytes(results_body())
+    if CASES.exists():
+        shutil.copytree(CASES, outdir / "cases", dirs_exist_ok=True)
     print(f"static snapshot written to {outdir}")
 
 

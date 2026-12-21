@@ -3,6 +3,9 @@
   data/processed/demo/cache.npz            scripts/90_demo_cache.py
   data/processed/corrupted/<setting>.npy   the exact test signals each model saw (Phase 6)
   data/processed/attr/*                    signed attributions for 197 test ECGs (Phase 7)
+
+A hosted copy may ship a subset of signals instead of data/processed/corrupted (scripts/92_space_bundle.py):
+  data/processed/demo/signals/ids.npy + <setting>.npy   the same arrays, restricted to those ECG ids
 """
 from __future__ import annotations
 
@@ -31,6 +34,22 @@ def setting_label(s: str) -> str:
     return f"Lead {s[5:].replace('AV', 'aV')} disconnected (flat)"
 
 
+def select_subset(ecg_ids: np.ndarray, Y: np.ndarray, explained: list[int], n: int = 300, seed: int = 0) -> np.ndarray:
+    """Positions of the ECGs a hosted copy ships: every explained ECG plus a class-stratified random sample of the rest
+    (stratum = the rarest positive label, so every class appears), sorted by position in the test fold."""
+    rng = np.random.default_rng(seed)
+    ex = set(int(e) for e in explained)
+    rest = np.array([i for i, e in enumerate(ecg_ids) if int(e) not in ex])
+    k = max(0, n - len(ex))
+    order = np.argsort(Y.sum(0))
+    strata = np.array([next((c for c in order if Y[i, c]), -1) for i in rest])
+    pick = []
+    for st in np.unique(strata):
+        m = rest[strata == st]
+        pick += list(rng.choice(m, size=min(len(m), round(k * len(m) / len(rest))), replace=False))
+    return np.array(sorted([int(np.where(ecg_ids == e)[0][0]) for e in ex] + [int(i) for i in pick]))
+
+
 @dataclass
 class View:
     signal: np.ndarray            # (12, T) mV, as the model saw it
@@ -57,25 +76,38 @@ class Demo:
         self.ecg_ids = self.z["ecg_id"]
         self.rows = self.z["rows"]
         self.cuts = self.z["sqi_cuts"]
-        self.sig_dir = root / "data/processed/corrupted"
+        self.pos = {int(e): i for i, e in enumerate(self.ecg_ids)}
         self._sig = {}
+        sub = root / "data/processed/demo/signals"
+        if (sub / "ids.npy").exists():               # hosted subset: row j of each file is ECG ids[j]
+            self.sig_dir = sub
+            self.sig_row = {self.pos[int(e)]: j for j, e in enumerate(np.load(sub / "ids.npy"))}
+        else:
+            self.sig_dir = root / "data/processed/corrupted"
+            self.sig_row = None
         a = root / "data/processed/attr"
         self.pairs = pd.read_csv(a / "pairs.csv")
         self.attr = {m: np.load(a / f"{m}_ig.npz")["attr"] for m in ("resnet1d", "hubert")}
         sh = np.load(a / "lgbm_shap.npz")
         self.shap, self.shap_names = sh["contrib"], [str(n) for n in sh["names"]]
-        self.pos = {int(e): i for i, e in enumerate(self.ecg_ids)}
 
     # ---- record list -------------------------------------------------------------------------
     def labels(self, i: int) -> list[str]:
         return [c for c, y in zip(self.classes, self.z["Y"][i]) if y]
 
-    def choices(self) -> list[tuple[str, int]]:
-        """Records with explanations first, then the rest of the test fold."""
+    def choices(self, show: str = "all") -> list[tuple[str, int]]:
+        """Records with explanations first, then the rest of the test fold.
+        show: "all", "explained", or a class code (records carrying that label)."""
         explained = list(dict.fromkeys(int(e) for e in self.pairs.ecg_id))
         rest = [int(e) for e in self.ecg_ids if int(e) not in set(explained)]
+        ids = explained if show == "explained" else explained + rest
+        if self.sig_row is not None:
+            ids = [e for e in ids if self.pos[e] in self.sig_row]
+        if show in self.classes:
+            k = self.classes.index(show)
+            ids = [e for e in ids if self.z["Y"][self.pos[e], k]]
         out = []
-        for e in explained + rest:
+        for e in ids:
             i = self.pos[e]
             tag = " · explained" if e in explained else ""
             out.append((f"ECG {e} · {', '.join(self.labels(i)) or 'no label'}{tag}", e))
@@ -88,7 +120,17 @@ class Demo:
     def signal(self, setting: str, i: int) -> np.ndarray:
         if setting not in self._sig:
             self._sig[setting] = np.load(self.sig_dir / f"{setting}.npy", mmap_mode="r")
-        return np.asarray(self._sig[setting][i], dtype=np.float32)
+        j = i if self.sig_row is None else self.sig_row[i]
+        return np.asarray(self._sig[setting][j], dtype=np.float32)
+
+    # ---- tables across conditions and models (cache only, no signals) ---------------------
+    def answers(self, ecg_id: int, setting: str, model: str, trust: bool) -> dict:
+        i = self.pos[int(ecg_id)]
+        key = f"{model}/{setting}"
+        q = float(self.z[f"q/{setting}"][i])
+        return dict(answers=self.z[f"{key}/{'trust' if trust else 'std'}"][i], probs=self.z[f"{key}/prob"][i],
+                    rerecord=bool(self.z[f"abstain/{setting}"][i]) and trust,
+                    quality_bin=int(np.digitize(q, self.cuts)) + 1)
 
     def view(self, ecg_id: int, setting: str, model: str, trust: bool, explain: str | None = None) -> View:
         i = self.pos[int(ecg_id)]
