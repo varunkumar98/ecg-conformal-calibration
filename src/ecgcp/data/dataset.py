@@ -11,7 +11,7 @@ class ECGMemmap(Dataset):
 
     mean/std must come from the TRAINING folds only. `transform` is an optional callable
     applied to the raw-mV numpy record before standardization (used for test-time
-    corruptions in Phase 6; no training augmentation is used, to keep RQ4 fair).
+    corruptions; no training augmentation is used, to keep RQ4 fair).
     """
 
     def __init__(self, X: np.ndarray, rows: np.ndarray, Y: np.ndarray | None,

@@ -1,4 +1,4 @@
-"""Quality-aware conformal prediction with an input guard (Phase 7b, trust layer).
+"""Quality-aware conformal prediction with an input guard (trust layer).
 
 Output per record: either RE-RECORD (the input guard fired: a flat lead, i.e. a disconnected
 electrode), or for each class one of {absent}, {present}, {absent, present} (= "unsure").

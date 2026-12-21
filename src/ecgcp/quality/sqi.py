@@ -1,4 +1,4 @@
-"""Label-free signal quality index (SQI) for 12-lead ECGs (Phase 7b, trust layer).
+"""Label-free signal quality index (SQI) for 12-lead ECGs (trust layer).
 
 Per-lead descriptors computed from the raw signal only (no diagnosis labels, no model outputs):
   hf    share of power in 30-50 Hz (muscle / static noise; ECG energy is mostly below 30 Hz)

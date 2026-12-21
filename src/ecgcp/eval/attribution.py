@@ -1,4 +1,4 @@
-"""Attribution utilities for Phase 7 (saliency).
+"""Attribution utilities (saliency).
 
 Integrated Gradients (Captum) is computed on each model's *logit* for one class, from a flat-line
 baseline in the model's own input space:

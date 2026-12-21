@@ -1,7 +1,7 @@
 """Save/load per-record predictions in one tidy format shared by all models.
 
 Columns: ecg_id, patient_id, strat_fold, sex, age, age_bin, y_<C>, logit_<C>, p_<C>.
-Later phases (calibration, conformal, corruptions) read only these files.
+Downstream steps (calibration, conformal, corruptions) read only these files.
 """
 from __future__ import annotations
 

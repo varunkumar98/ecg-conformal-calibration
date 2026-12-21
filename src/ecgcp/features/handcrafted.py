@@ -1,7 +1,7 @@
 """Handcrafted ECG features (neurokit2 + numpy) for the classical baseline.
 
 `extract_features(sig, fs)` is a pure function of one (12, T) record, so the same code
-runs on clean data (Phase 1) and on corrupted test signals (Phase 6).
+runs on clean data and on corrupted test signals.
 
 Feature groups
 --------------
@@ -123,7 +123,7 @@ def _morphology(beat, pre, fs):
 
     out = {}
     for li, lead in enumerate(LEADS):
-        x = beat[li] - np.median(beat[li, :max(1, pre - int(0.1 * fs))])  # PR-ish baseline
+        x = beat[li] - np.median(beat[li, :max(1, pre - int(0.1 * fs))])  # PR-segment baseline
         t_seg = x[win(0.15, 0.40)]
         out[f"{lead}_r_amp"] = x[win(-0.05, 0.05)].max()
         out[f"{lead}_s_amp"] = x[win(0.0, 0.08)].min()
