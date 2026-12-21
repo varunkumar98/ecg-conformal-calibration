@@ -21,4 +21,4 @@ uv run python scripts/01_preprocess.py
 uv run pytest -q
 ```
 
-Methods and full results: [docs/methods.md](docs/methods.md). Data: PTB-XL v1.0.3 (PhysioNet, CC BY 4.0).
+Methods and full results: [docs/methods.md](docs/methods.md).
