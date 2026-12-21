@@ -91,7 +91,7 @@ Limitations:
 
 ## Reproducibility
 
-Code, configs and fixed seeds are in the repository. Each table and figure is produced by one numbered script (see README, "Reproducing tables and figures"). An interactive demo (`app/demo/app.py`) replays every model's test-fold answers, with and without the trust layer, for any test ECG and corruption.
+Code, configs and fixed seeds are in the repository. Each table and figure is produced by one numbered script (see `docs/methods.md`, "Reproducing tables and figures"). An interactive demo (`app/demo/app.py`) replays every model's test-fold answers, with and without the trust layer, for any test ECG and corruption.
 
 ## References (to verify and format before submission)
 
